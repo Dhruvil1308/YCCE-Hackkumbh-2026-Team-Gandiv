@@ -92,8 +92,7 @@ test("manual topic, concepts, 3D anatomy and report stay together", async ({
   await choose("Check format");
   await choose("Choose evidence");
   await expect(dialog).toContainText("1945");
-  await choose("Hepatitis B virus");
-  await expect(dialog).toContainText("1982");
+  await expect(dialog).not.toContainText("1982");
   await expect(dialog.getByRole("link")).toHaveCount(2);
   await choose("Explore three concepts");
   for (const name of ["Host entry", "Immune escape", "Tropism"]) {
@@ -102,7 +101,7 @@ test("manual topic, concepts, 3D anatomy and report stay together", async ({
   }
   await choose("Open 3D anatomy");
   await expect(page.locator("canvas")).toBeVisible();
-  await expect(selected(page)).toHaveText("Liver");
+  await expect(selected(page)).toHaveText("Lungs");
   await expect(signals).toHaveText(original);
   await click("Export report");
   const file = page.waitForEvent("download");
@@ -111,32 +110,32 @@ test("manual topic, concepts, 3D anatomy and report stay together", async ({
   expect(pdf).toMatch(/^%PDF/);
   expect(pdf.match(/\/Type \/Page\b/g)).toHaveLength(1);
   for (const text of [
-    "Hepatitis B virus",
-    "1982",
+    "Influenza virus",
+    "1945",
     "3D anatomy",
     "Tropism",
     "2 records",
     "28 characters",
   ])
     expect(pdf).toContain(text);
-  expect(pdf.match(/https:\/\/www\.cdc\.gov\//g)).toHaveLength(2);
-  expect(pdf).not.toMatch(/ACGTACGT|illustration_one|COVID|SARS|Influenza/i);
-  await click("Influenza virus");
-  await expect(selected(page)).toHaveText("Lungs");
+  // Both influenza sources are CDC pages: one on www.cdc.gov and one in the
+  // CDC archive.
+  expect(pdf.match(/https:\/\/(?:www|archive)\.cdc\.gov\//g)).toHaveLength(2);
+  expect(pdf).not.toMatch(/ACGTACGT|illustration_one|COVID|SARS|Hepatitis/i);
   await expect(signals).toHaveText(original);
   await page.locator("nav button").last().click();
   await click("Reopen");
-  await expect(selected(page)).toHaveText("Liver");
+  await expect(selected(page)).toHaveText("Lungs");
   await expect(page.locator("canvas")).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Hepatitis B virus" }),
+    page.getByRole("button", { name: "Influenza virus" }),
   ).toHaveAttribute("aria-pressed", "true");
   await click("Export report");
   await dialog.getByText("JSON data", { exact: false }).click();
   const data = page.waitForEvent("download");
   await choose("Download JSON");
   const report = JSON.parse(await readFile(await (await data).path(), "utf8"));
-  expect(report.context).toBe("Hepatitis B virus");
+  expect(report.context).toBe("Influenza virus");
   expect(report.anatomy.view).toBe("3D");
   expect(report.concept.name).toBe("Tropism");
   expect(report.fastaFormatCheck.total).toBe(28);
@@ -154,7 +153,6 @@ test("public history is optional, private and available offline", async ({
     expect(req.method()).toBe("POST");
     expect(req.headers()["x-pathoshield-history"]).toBe("1");
     expect(req.postData()).toBeNull();
-    if (path === "?topic=hbv") return route.abort("internetdisconnected");
     await route.fulfill({
       json: { source: "openai", summary: "Short example from 1945 and 2003." },
     });
@@ -173,12 +171,30 @@ test("public history is optional, private and available offline", async ({
   await expect(dialog).toContainText("Short example");
   await dialog.getByRole("button", { name: "Show original" }).click();
   await expect(dialog).toContainText("civilian use");
-  await dialog.getByRole("button", { name: "Hepatitis B virus" }).click();
+  // The rewrite is remembered, so showing it again makes no second request.
   await simplify.click();
+  await expect(dialog).toContainText("Short example");
+  expect(requests).toEqual(["?topic=flu"]);
+});
+test("a failed history rewrite keeps the reviewed paragraph", async ({
+  page,
+}) => {
+  test.skip(!!process.env.LOCAL_ONLY, "the rewrite button is absent offline");
+  const dialog = page.getByRole("dialog");
+  const requests: string[] = [];
+  await page.route("**/api/history*", (route) => {
+    requests.push(new URL(route.request().url()).search);
+    return route.abort("internetdisconnected");
+  });
+  await page.getByRole("button", { name: "Upload FASTA" }).click();
+  await page.locator("textarea").fill(">privateheader\nXYZZZXY");
+  await dialog.getByRole("button", { name: "Check format" }).click();
+  await dialog.getByRole("button", { name: "Choose evidence" }).click();
+  await dialog.getByRole("button", { name: "Simplify history" }).click();
   await expect(dialog).toContainText("Rewrite unavailable");
-  await expect(dialog).toContainText("1982");
+  await expect(dialog).toContainText("civilian use");
   await expect(dialog).not.toContainText("Short example");
-  expect(requests).toEqual(["?topic=flu", "?topic=hbv"]);
+  expect(requests).toEqual(["?topic=flu"]);
 });
 test("atlas, full screen, WebGL and evidence links", async ({ page }) => {
   const click = async (name: string) =>

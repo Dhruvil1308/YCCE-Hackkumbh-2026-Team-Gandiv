@@ -539,7 +539,7 @@ export default function Home() {
                 Explore the atlas
               </h3>
               <p>
-                Choose influenza or hepatitis B to read the linked CDC overview.
+                Read the linked CDC influenza overview.
                 The variant timeline and weekly dataset are a separate COVID-19
                 archive. In 3D, drag to rotate, pinch to zoom and choose Isolate
                 organ for a close-up. Click an organ or use the menu. The

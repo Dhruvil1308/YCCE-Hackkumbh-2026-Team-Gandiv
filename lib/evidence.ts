@@ -59,30 +59,6 @@ export const topics = {
       },
     ],
   },
-  hbv: {
-    name: "Hepatitis B virus",
-    short: "Hepatitis B",
-    focus: "liver",
-    overview:
-      "Hepatitis B is a liver infection. It can be short term or chronic. Chronic infection can cause lasting liver damage.",
-    historical:
-      "In 1982 a US advisory committee issued its first hepatitis B vaccination recommendations. In 1991 it recommended a broader strategy that included all children.",
-    years: [1982, 1991],
-    sources: [
-      {
-        title: "Hepatitis B Basics",
-        publisher: "CDC",
-        year: "2026",
-        url: "https://www.cdc.gov/hepatitis-b/about/index.html",
-      },
-      {
-        title: "Hepatitis B Vaccination in the United States, 1982-2002",
-        publisher: "CDC",
-        year: "2002",
-        url: "https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5125a3.htm",
-      },
-    ],
-  },
 } as const;
 export type Topic = keyof typeof topics;
 export const topicKeys = Object.keys(topics) as Topic[];

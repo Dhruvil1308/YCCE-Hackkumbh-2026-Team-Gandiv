@@ -74,7 +74,7 @@ export async function POST(request: Request) {
   const params = new URL(request.url).searchParams;
   const topic = params.get("topic");
   if (
-    (topic !== "flu" && topic !== "hbv") ||
+    topic !== "flu" ||
     params.size !== 1 ||
     (headers.get("content-length") ?? "0") !== "0" ||
     headers.has("transfer-encoding")

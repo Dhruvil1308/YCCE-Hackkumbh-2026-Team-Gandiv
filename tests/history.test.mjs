@@ -26,7 +26,10 @@ test("history accepts a single public topic and no text", async (t) => {
   for (const query of [
     "",
     "topic=x",
-    "topic=flu&topic=hbv",
+    // Hepatitis B was removed from the app, so it must be refused rather than
+    // silently accepted or served.
+    "topic=hbv",
+    "topic=flu&topic=flu",
     "topic=flu&name=private",
   ]) {
     assert.equal((await post(query)).status, 400);
@@ -36,11 +39,11 @@ test("history accepts a single public topic and no text", async (t) => {
     400,
   );
   assert.equal(
-    (await post("topic=hbv", { origin: "https://example.org" })).status,
+    (await post("topic=flu", { origin: "https://example.org" })).status,
     403,
   );
   assert.equal(
-    (await post("topic=hbv", { "x-pathoshield-history": "" })).status,
+    (await post("topic=flu", { "x-pathoshield-history": "" })).status,
     403,
   );
   assert.equal(call.mock.callCount(), 0);
@@ -81,17 +84,3 @@ test("coalesces clicks and sends only the bundled public paragraph for rewriting
   assert.equal(payload.store, false);
 });
 
-test("rewrites with changed dates fall back to the reviewed history", async (t) => {
-  process.env.OPENAI_API_KEY = "unit-test";
-  const call = t.mock.method(globalThis, "fetch", async () =>
-    result("Years 1982 and 2000."),
-  );
-  for (let i = 0; i < 2; i++) {
-    const res = await post("topic=hbv");
-    assert.deepEqual(await res.json(), {
-      source: "local",
-      summary: topics.hbv.historical,
-    });
-  }
-  assert.equal(call.mock.callCount(), 1);
-});

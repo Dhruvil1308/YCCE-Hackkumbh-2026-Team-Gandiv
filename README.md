@@ -2,7 +2,7 @@
 
 Team Gandiv · HackKumbh 2026 · MED-02
 
-Explore [influenza](https://www.cdc.gov/flu/about/index.html) and [hepatitis B](https://www.cdc.gov/hepatitis-b/about/index.html) with CDC summaries, a local FASTA format check and interactive anatomy. This educational prototype does not predict pathogen behavior or meet the MED-02 scoring gate. See [the evaluation report](EVAL_REPORT.md).
+Explore [influenza](https://www.cdc.gov/flu/about/index.html) with CDC summaries, a local FASTA format check and interactive anatomy. This educational prototype does not predict pathogen behavior or meet the MED-02 scoring gate. See [the evaluation report](EVAL_REPORT.md).
 
 ![PathoShield workspace with highlighted lungs and illustrative response curves](docs/workspace.png)
 
@@ -86,7 +86,7 @@ The verification report uses the bundled sample and public records only. It excl
 
 ## Try the workspace
 
-Follow **Upload FASTA → Try sample → Check format → Choose evidence**. Select **Influenza virus** or **Hepatitis B virus** manually. The history card includes two US public health milestones and links to their sources. Choose **Explore three concepts** for general definitions of host entry, immune escape and tropism, then **Open 3D anatomy → Export report → Download PDF**. You can also start without a file using **Public health history**. The check, public summaries and fictional curves are independent. **Anatomy only** marks regions outside the selected overview.
+Follow **Upload FASTA → Try sample → Check format → Choose evidence**. Select **Influenza virus**. The history card includes two US public health milestones and links to their sources. Choose **Explore three concepts** for general definitions of host entry, immune escape and tropism, then **Open 3D anatomy → Export report → Download PDF**. You can also start without a file using **Public health history**. The check, public summaries and fictional curves are independent. **Anatomy only** marks regions outside the selected overview.
 
 The separate COVID-19 archive in **Evidence library → Dataset** contains [209 weekly WHO reports from India](dataset/README.md). Filter by reporting year, switch between cases and deaths, inspect the table or download the complete local CSV.
 
