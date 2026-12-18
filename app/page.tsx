@@ -17,9 +17,8 @@ import {
   Dna,
   ShieldCheck,
   GitCompareArrows,
-  FileJson,
-  FileDown,
-  Trash2,
+  Undo2,
+  X,
   Activity,
   Layers,
   LockKeyhole,
@@ -33,7 +32,7 @@ import {
   type Check as FileCheck,
   type Snapshot,
 } from "../lib/workspace";
-import { pdfReport, jsonReport } from "../lib/report";
+import { Export, Reports, type Report } from "./Reports";
 import { Icon, Dialog, enter, Evidence } from "./common";
 import Atlas from "./Atlas";
 import Simulation from "./Simulation";
@@ -84,76 +83,8 @@ function ThemeSwitch() {
     </button>
   );
 }
-function Export({ data, onSave }: { data: Snapshot; onSave: () => void }) {
-  const [pdf, choose] = useState(true);
-  const [busy, loading] = useState(false);
-  const [error, fail] = useState(false);
-  async function download() {
-    loading(true);
-    fail(false);
-    try {
-      if (pdf) await pdfReport(data);
-      else jsonReport(data);
-      onSave();
-    } catch {
-      loading(false);
-      fail(true);
-    }
-  }
-  return (
-    <>
-      <div className="organ-intro">
-        <Icon organ={data.organ} />
-        <div>
-          <h3>{organs[data.organ].name} · SARS-CoV-2</h3>
-          <p>Historical evidence with linked sources</p>
-        </div>
-      </div>
-      <div className="report-summary">
-        <span>
-          <Activity />
-          Illustrative response · Day {data.day}
-        </span>
-        <span>
-          <Dna />
-          {data.check
-            ? (data.check.example ? "Sample" : "FASTA") +
-              " · " +
-              data.check.records +
-              " records checked"
-            : "No FASTA check attached"}
-        </span>
-      </div>
-      <div className="formats">
-        {[true, false].map((v) => (
-          <button
-            key={String(v)}
-            aria-pressed={pdf === v}
-            onClick={() => choose(v)}
-          >
-            {v ? <FileDown /> : <FileJson />}
-            <span>
-              {v ? "PDF document" : "JSON data"}
-              <small>{v ? "One-page summary" : "All chart values"}</small>
-            </span>
-            {pdf === v && <Check />}
-          </button>
-        ))}
-      </div>
-      <p>
-        Report summaries stay in this tab until you reload it. Downloads omit
-        file names, headers and sequences.
-      </p>
-      {error && (
-        <p role="alert">Download failed. Retry or choose another format.</p>
-      )}
-      <button className="btn primary wide" disabled={busy} onClick={download}>
-        <Download />
-        {busy ? "Preparing…" : pdf ? "Download PDF" : "Download JSON"}
-      </button>
-    </>
-  );
-}
+type Feedback = { message: string; undo?: () => void; route: string };
+
 export default function Home() {
   const [route, setRoute] = useState<Panel | "workspace" | "reports">(
     "workspace",
@@ -168,32 +99,62 @@ export default function Home() {
   const [day, change] = useState(7);
   const [settings, update] = useState(defaults);
   const [check, save] = useState<FileCheck | null>(null);
-  const [reports, store] = useState<Snapshot[]>([]);
-  const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
-  const [toast, notify] = useState("");
+  const [reports, store] = useState<Report[]>([]);
+  const [snapshot, setSnapshot] = useState<Report | null>(null);
+  const [toast, notify] = useState<Feedback | null>(null);
   const details = useRef<HTMLDivElement>(null);
   const data = organs[organ];
   useEffect(() => {
     enter(details.current);
   }, [organ, tab]);
   useEffect(() => {
-    if (toast) {
-      const t = setTimeout(() => notify(""), 3300);
+    if (toast && toast.route !== route) {
+      notify(null);
+    } else if (toast && !toast.undo) {
+      const t = setTimeout(() => notify(null), 3000);
       return () => clearTimeout(t);
     }
-  }, [toast]);
+  }, [toast, route]);
   const close = () => setModal(null);
-  function showExport(item?: Snapshot) {
+  function showExport(item?: Report) {
+    notify(null);
     setSnapshot(
       item ?? {
-        day,
-        settings,
-        organ,
-        check,
-        created: new Date().toISOString(),
+        data: {
+          day,
+          settings,
+          organ,
+          check,
+          created: new Date().toISOString(),
+        },
+        format: "PDF",
       },
     );
     setModal("export");
+  }
+  function restore(s: Omit<Snapshot, "created">) {
+    setOrgan(s.organ);
+    change(s.day);
+    update(s.settings);
+    save(s.check);
+  }
+  function reopen(s: Snapshot) {
+    const previous = { day, settings, organ, check };
+    restore(s);
+    navigate(0);
+    notify({
+      message: "Workspace reopened",
+      route: "workspace",
+      undo: () => restore(previous),
+    });
+  }
+  function remove(entry: Report) {
+    store(reports.filter((item) => item !== entry));
+    notify({
+      message: "Report removed",
+      route: "reports",
+      undo: () => store(reports),
+    });
   }
   useEffect(() => {
     // Keep only public section names in the URL. Search and file details stay in memory.
@@ -212,7 +173,6 @@ export default function Home() {
   }, [tab]);
   useEffect(() => {
     setModal(null);
-    notify("");
   }, [route]);
   function navigate(next: number | Panel) {
     const target =
@@ -305,7 +265,7 @@ export default function Home() {
                 </span>
               </div>
             ) : (
-              <p>Downloads from this session. Reloading clears the list.</p>
+              <p>Reopen workspace reports in this tab until you reload it.</p>
             )}
           </div>
           <div
@@ -371,6 +331,7 @@ export default function Home() {
               </div>
             </section>
             <Simulation
+              paused={modal !== null}
               settings={settings}
               update={update}
               day={day}
@@ -394,53 +355,13 @@ export default function Home() {
             }}
           />
         ) : (
-          <section className="card library">
-            {reports.length === 0 ? (
-              <div className="empty">
-                <FileText />
-                <h2>No reports yet</h2>
-                <p>
-                  Export the current workspace to save a PDF or JSON report.
-                </p>
-                <button className="btn primary" onClick={() => showExport()}>
-                  Create report
-                </button>
-              </div>
-            ) : (
-              reports.map((s) => (
-                <article key={s.created} className="library-row">
-                  <Icon organ={s.organ} />
-                  <div>
-                    <h3>
-                      {organs[s.organ].name} · Day {s.day}
-                    </h3>
-                    <p>
-                      {new Date(s.created).toLocaleString()} ·{" "}
-                      {s.check ? s.check.records + " records" : "No file"}
-                    </p>
-                  </div>
-                  <div className="group">
-                    <button className="btn" onClick={() => showExport(s)}>
-                      <Download />
-                      Download
-                    </button>
-                    <button
-                      className="square"
-                      title="Remove from list"
-                      aria-label="Remove from list"
-                      onClick={() =>
-                        store((prev) =>
-                          prev.filter((r) => r.created !== s.created),
-                        )
-                      }
-                    >
-                      <Trash2 />
-                    </button>
-                  </div>
-                </article>
-              ))
-            )}
-          </section>
+          <Reports
+            reports={reports}
+            create={() => showExport()}
+            download={showExport}
+            remove={remove}
+            reopen={reopen}
+          />
         )}
         <footer className="row">
           <span>
@@ -534,20 +455,40 @@ export default function Home() {
           )}
           {modal === "export" && snapshot && (
             <Export
-              data={snapshot}
-              onSave={() => {
-                if (!reports.includes(snapshot)) store([snapshot, ...reports]);
+              report={snapshot}
+              onSave={(entry) => {
+                store((previous) => [
+                  entry,
+                  ...previous.filter((item) => item.data !== entry.data),
+                ]);
                 close();
-                notify("Report downloaded");
+                notify({ message: entry.format + " download started", route });
               }}
             />
           )}
         </Dialog>
       )}
-      {toast && (
+      {toast && toast.route === route && (
         <div className="toast" role="status">
           <Check />
-          {toast}
+          {toast.message}
+          {toast.undo && (
+            <>
+              <button
+                className="undo"
+                onClick={() => {
+                  toast.undo?.();
+                  notify(null);
+                }}
+              >
+                <Undo2 />
+                Undo
+              </button>
+              <button aria-label="Dismiss" onClick={() => notify(null)}>
+                <X />
+              </button>
+            </>
+          )}
         </div>
       )}
     </>

@@ -368,3 +368,69 @@ test("library remembers searches and comparisons without replacing the workspace
     }
   }
 });
+
+test("preview freezes the day and reports can be reopened, removed and recovered", async ({
+  page,
+}) => {
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  const nav = (name: string) => page.locator("nav").getByText(name).click();
+  await click("Brain");
+  await click("Upload FASTA");
+  await click("Try sample");
+  await click("Check format");
+  await click("Done");
+  await click("Simulation settings");
+  await page.getByRole("dialog").getByRole("slider").last().press("End");
+  await click("Done");
+  await click("Play simulation");
+  await click("Export report");
+  const preview = page.locator(".report-preview");
+  const savedDay = await page.getByLabel("Simulation day").inputValue();
+  await expect(preview).toContainText("Day " + savedDay);
+  const readings = await preview.locator(".readings b").allTextContents();
+  await expect(page.locator(".play")).toHaveAttribute(
+    "aria-label",
+    "Play simulation",
+  );
+  await page.getByText("JSON data").click();
+  const event = page.waitForEvent("download");
+  await click("Download JSON");
+  const report = JSON.parse(await readFile(await (await event).path(), "utf8"));
+  expect(report.illustration.selectedDay).toBe(+savedDay);
+  expect(report.illustration.settings.delay).toBe(9);
+  await click("Liver");
+  await page.getByLabel("Simulation day").press("End");
+  await click("Sample checked");
+  await click("Remove result");
+  await click("Close");
+  await nav("Reports");
+  const card = page.getByRole("article");
+  await expect(card).toHaveCount(1);
+  await expect(card.locator(".readings b")).toHaveText(readings);
+  for (const width of [320, 375, 420, 768, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+  }
+  await click("Remove from list");
+  await expect(page.getByText("No reports yet")).toBeVisible();
+  await click("Undo");
+  await click("Download");
+  await expect(
+    page.getByRole("button", { name: "Download JSON" }),
+  ).toBeVisible();
+  await click("Close");
+  await click("Reopen");
+  await expect(page.getByLabel("Simulation day")).toHaveValue(savedDay);
+  await expect(page.getByText("Sample checked")).toBeVisible();
+  await expect(page.locator(".insights h3")).toHaveText("Brain");
+  await click("Undo");
+  await expect(page.locator(".insights h3")).toHaveText("Liver");
+  await expect(page.getByLabel("Simulation day")).toHaveValue("28");
+  await expect(page.getByText("Upload FASTA")).toBeVisible();
+  await nav("Reports");
+  await page.reload();
+  await expect(page.getByText("No reports yet")).toBeVisible();
+});

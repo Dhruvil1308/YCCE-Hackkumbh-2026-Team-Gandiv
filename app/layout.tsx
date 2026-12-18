@@ -1,6 +1,7 @@
 import "./globals.css";
 import "./appearance.css";
 import "./library.css";
+import "./reports.css";
 import "@fontsource-variable/inter";
 import type { Metadata } from "next";
 

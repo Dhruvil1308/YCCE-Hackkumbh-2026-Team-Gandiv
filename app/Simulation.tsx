@@ -155,6 +155,7 @@ function Plot({
   );
 }
 type Props = {
+  paused: boolean;
   day: number;
   change: (d: number) => void;
   settings: Settings;
@@ -305,7 +306,13 @@ function Comparison({
     </Dialog>
   );
 }
-export default function Simulation({ day, change, settings, update }: Props) {
+export default function Simulation({
+  day,
+  change,
+  settings,
+  update,
+  paused,
+}: Props) {
   const [signal, response] = curves(day, settings);
   const [compare, setCompare] = useState(false);
   const [show, setShow] = useState(false);
@@ -317,13 +324,13 @@ export default function Simulation({ day, change, settings, update }: Props) {
   }
   useEffect(() => {
     if (!playing) return;
-    if (day >= days) {
+    if (paused || day >= days) {
       play(false);
       return;
     }
     const timer = setTimeout(() => change(day + 1), 530 / speed);
     return () => clearTimeout(timer);
-  }, [playing, day, speed, change]);
+  }, [playing, day, speed, change, paused]);
   return (
     <section className="card simulation">
       <div className="row">

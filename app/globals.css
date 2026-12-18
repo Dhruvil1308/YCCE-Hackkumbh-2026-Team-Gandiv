@@ -108,9 +108,7 @@ footer span,
 .profile,
 .tools,
 .finder,
-.library-row,
-.toast,
-.report-summary span {
+.toast {
   display: flex;
   align-items: center;
 }
@@ -1058,15 +1056,6 @@ textarea {
 .stats strong {
   font-size: 20px;
 }
-.report-summary {
-  display: grid;
-  gap: 12px;
-  margin-bottom: 7px;
-}
-.report-summary span {
-  color: var(--copy);
-  gap: 10px;
-}
 .formats button {
   border-radius: 12px;
   padding: 16px 12px;
@@ -1112,28 +1101,6 @@ textarea {
 .finder input {
   border: 0;
   width: 205px;
-}
-.library-row {
-  padding: 24px 0;
-  gap: 24px;
-  border-top: 1px solid var(--border);
-}
-.library-row:first-child {
-  border-top: 0;
-}
-.library-row > div:first-of-type {
-  flex: 1;
-}
-.library-row .group {
-  gap: 22px;
-  margin-left: 6%;
-}
-.library-row p {
-  margin-top: 7px;
-  font-size: 14px;
-}
-.library-row h3 {
-  font-size: 18px;
 }
 .empty {
   display: flex;
@@ -1288,13 +1255,6 @@ textarea {
     width: 32px;
     height: 32px;
   }
-  .library-row {
-    flex-wrap: wrap;
-    gap: 15px;
-  }
-  .library-row .group {
-    margin-left: 8px;
-  }
   .organ-intro {
     margin-block: 10px;
   }
@@ -1409,17 +1369,6 @@ textarea {
   .zoom {
     bottom: 10px;
     right: 10px;
-  }
-  .library-row .group {
-    justify-content: center;
-    width: 100%;
-    margin: 0;
-  }
-  .library-row .btn {
-    height: 35px;
-  }
-  .library-row .link {
-    font-size: 13px;
   }
   footer {
     flex-direction: column;

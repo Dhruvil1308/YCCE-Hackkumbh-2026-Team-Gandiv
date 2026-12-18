@@ -1,0 +1,242 @@
+.report-list {
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 350px), 1fr));
+}
+.report-list article {
+  display: grid;
+  gap: 18px;
+  container-type: inline-size;
+}
+.report-title .organ-icon {
+  width: 56px;
+  border-radius: 14px;
+}
+.report-title h2 {
+  gap: 9px;
+  margin-bottom: 4px;
+}
+.report-title h2 span {
+  background: var(--tint);
+  color: var(--purple);
+  padding: 3px 7px;
+  font-size: 11px;
+  font-weight: 650;
+  border-radius: 6px;
+  letter-spacing: 0.025em;
+}
+.report-title time {
+  font-size: 13px;
+  color: var(--muted);
+}
+.report-preview {
+  padding: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 55%;
+  align-items: center;
+  column-gap: 16px;
+  row-gap: 12px;
+  border-radius: 14px;
+  background: var(--soft);
+  border: 1px solid var(--border);
+  container-type: inline-size;
+}
+.report-preview > svg {
+  height: auto;
+  width: 100%;
+  max-width: 200px;
+}
+.report-preview strong {
+  font-size: 14px;
+  font-weight: 630;
+}
+.report-preview strong span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.readings {
+  display: flex;
+  gap: 14px;
+  margin-top: 6px;
+}
+.readings span {
+  color: var(--copy);
+  font-size: 12px;
+}
+.readings b {
+  display: block;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--purple);
+  font-variant-numeric: tabular-nums;
+}
+.readings span + span b {
+  color: var(--green);
+}
+.report-check {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--copy);
+  font-size: 12px;
+}
+.report-check svg {
+  width: 16px;
+  height: 16px;
+  color: var(--purple);
+}
+.report-actions {
+  gap: 8px;
+}
+.report-actions .btn {
+  margin-left: auto;
+  height: 38px;
+  font-size: 13px;
+  padding: 0 13px;
+}
+.report-actions .link {
+  font-size: 13px;
+  min-height: 38px;
+}
+.report-actions .square:hover {
+  color: #dd567d;
+  background: color-mix(in srgb, #dd567d 12%, transparent);
+}
+.report-actions svg {
+  width: 16px;
+  height: 16px;
+}
+.reports-empty {
+  padding-block: clamp(48px, 10vh, 100px);
+}
+.reports-empty > svg {
+  width: 72px;
+  height: 72px;
+  padding: 16px;
+  background: var(--tint);
+  border-radius: 20px;
+}
+.reports-empty p {
+  max-width: 410px;
+}
+.toast {
+  z-index: 4;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 5px 28px #04081a36;
+  border: 1px solid var(--border);
+  padding: 10px 15px;
+  min-height: 48px;
+  max-width: calc(100% - 20px);
+}
+.toast > svg {
+  color: var(--green);
+}
+.toast button {
+  color: var(--muted);
+  min-height: 30px;
+}
+.toast .undo {
+  color: var(--purple);
+  gap: 5px;
+  padding-inline: 6px;
+  font-weight: 640;
+}
+.toast svg {
+  width: 16px;
+  height: 16px;
+}
+body:has(.toast .undo) main {
+  padding-bottom: 86px;
+}
+body:has(.toast .undo) button {
+  scroll-margin-bottom: 100px;
+}
+@container (max-width:265px) {
+  .report-preview > svg {
+    grid-column: 1/-1;
+    justify-self: center;
+  }
+  .report-preview > div {
+    grid-column: 1/-1;
+  }
+  .readings {
+    justify-content: space-between;
+  }
+  .readings b {
+    display: inline;
+    margin-left: 3px;
+    font-size: 12px;
+  }
+}
+@container (max-width:280px) {
+  .report-actions .btn {
+    padding-inline: 8px;
+  }
+  .report-actions .btn svg {
+    display: none;
+  }
+}
+@media (max-width: 420px) {
+  .report-preview {
+    padding: 12px;
+    column-gap: 10px;
+  }
+  .toast {
+    font-size: 12px;
+    bottom: 10px;
+    padding: 7px 10px;
+    gap: 7px;
+  }
+  .toast .undo {
+    padding: 0 4px;
+  }
+  .formats button {
+    padding: 12px 9px;
+  }
+  .formats small {
+    font-size: 10px;
+  }
+}
+@media (max-width: 350px) {
+  .toast > svg {
+    display: none;
+  }
+  .formats button {
+    font-size: 12px;
+  }
+}
+@media (min-width: 1080px) {
+  .report-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .report-list article {
+    grid-template-columns: minmax(255px, 1fr) minmax(340px, 1.4fr) auto;
+    align-items: center;
+    gap: 3vw;
+  }
+  .report-list .report-preview {
+    padding: 12px 18px;
+    grid-template-columns: 42% 1fr;
+    column-gap: 24px;
+    row-gap: 6px;
+  }
+  .report-list .report-preview > svg {
+    grid-row: span 2;
+  }
+  .report-list .report-check {
+    grid-column: 2;
+    border: 0;
+    padding: 0;
+  }
+  .report-actions {
+    gap: 18px;
+  }
+  .report-title .organ-icon {
+    width: 66px;
+  }
+}
