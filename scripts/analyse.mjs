@@ -21,7 +21,7 @@ import { analyseFlu } from "../lib/engine/flu.ts";
 import { organEntry, affinityFoldChange } from "../lib/engine/tropism.ts";
 import { simulate, sensitivity, DEFAULTS } from "../lib/engine/ode.ts";
 import { conservedSites, conservedPatches } from "../lib/engine/conserved.ts";
-import { chooseRouting, routeRecords } from "../lib/engine/router.ts";
+import { chooseRouting, inputWarnings, routeRecords } from "../lib/engine/router.ts";
 
 const MAX_BYTES = 32 * 1024 * 1024;
 
@@ -150,6 +150,14 @@ function main() {
       params,
     };
   }
+  const ref = routing.pathogen === "influenza"
+    ? { label: flu.label, length: flu.reference.length }
+    : { label: "SARS-CoV-2 spike", length: sars.reference.length };
+  // The scorers already ran, so rebuild the per-record figures the warnings need.
+  result.warnings = routing.records.flatMap((rec, i) => {
+    const r = result.records[i];
+    return inputWarnings(rec, r.identity, r.indels, ref);
+  });
   result.routing = {
     matched: routing.records.map((r) => ({ id: r.id, match: r.match })),
     unmatched: routing.unmatched.map((r) => ({ id: r.id, match: r.match })),
@@ -174,6 +182,7 @@ function print(r) {
   console.log(`${r.label}  |  analysed in ${r.runtime.elapsedMs} ms  |  peak memory ${(r.runtime.maxRssKiB / 1024).toFixed(0)} MiB`);
   for (const m of r.routing.matched) console.log(`detected: ${r.label}, ${pct(m.match)} of 5-mers match  (${m.id})`);
   for (const u of r.routing.unmatched) console.log(`skipped (no supported pathogen): ${u.id}`);
+  for (const w of r.warnings) console.log(`warning: ${w}`);
 
   if (r.pathogen === "influenza") {
     for (const rec of r.records) {

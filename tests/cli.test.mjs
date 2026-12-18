@@ -112,3 +112,39 @@ test("a file mixing both pathogens is refused", () => {
   assert.equal(r.status, 1);
   assert.match(r.stderr, /mixes SARS-CoV-2 spike and influenza/);
 });
+
+test("a heavily diverged sequence is scored but the user is told", () => {
+  // The failure this guards: 20% of residues changed used to be scored as a
+  // close relative, giving hundreds of confident calls and no caution at all.
+  // Changed at RANDOM positions, as a real relative differs. Changing every
+  // fifth residue would destroy every 5-mer, leave no homology signal, and be
+  // refused by the router instead.
+  let seed = 11;
+  const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const q = spike.split("");
+  for (let i = 0; i < q.length; i++) if (rnd() < 0.2) q[i] = q[i] === "A" ? "G" : "A";
+  const far = run(write("far.fa", `>far\n${q.join("")}\n`), "--json");
+  assert.equal(far.status, 0, far.stderr);
+  const d = JSON.parse(far.stdout);
+  assert.equal(d.pathogen, "sars2");
+  assert.ok(d.records[0].mutations.length > 100);
+  assert.equal(d.warnings.length, 1);
+  assert.match(d.warnings[0], /identical to the SARS-CoV-2 spike reference/);
+  assert.match(d.warnings[0], /unreliable/);
+
+  // A clean variant must not be nagged.
+  const ok = run(write("near.fa", `>near\n${mutate(spike, [[484, "A"]])}\n`), "--json");
+  assert.deepEqual(JSON.parse(ok.stdout).warnings, []);
+
+  // The readable output carries the caution too.
+  assert.match(run(write("far2.fa", `>far\n${q.join("")}\n`)).stdout, /^warning: far: only/m);
+});
+
+test("a protein fragment is scored and flagged as partial", () => {
+  const rbd = mutate(spike, [[484, "A"], [501, "Y"]]).slice(330, 531);
+  const r = run(write("rbd.fa", `>rbd\n${rbd}\n`), "--json");
+  assert.equal(r.status, 0, r.stderr);
+  const d = JSON.parse(r.stdout);
+  assert.deepEqual(d.records[0].mutations.map((m) => m.label).sort(), ["E484A", "N501Y"]);
+  assert.ok(d.warnings.some((w) => /only part of the protein/.test(w)), d.warnings.join("|"));
+});

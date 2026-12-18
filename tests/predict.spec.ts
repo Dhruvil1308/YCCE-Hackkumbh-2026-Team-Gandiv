@@ -120,3 +120,28 @@ test("a flagged row stays readable in both themes", async ({ page }) => {
     expect(ratio, `${theme} theme contrast`).toBeGreaterThan(4.5);
   }
 });
+
+test("a diverged sequence is scored with a visible caution", async ({ page, request }) => {
+  const ex = await (await request.get("/api/analyse/example")).json();
+  const lines = (ex.fasta as string).split("\n");
+  const seq = lines.slice(1).join("");
+  // Random positions, as a real relative differs; a regular pattern would
+  // destroy every 5-mer and be refused instead.
+  let s = 11;
+  const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const diverged = seq
+    .split("")
+    .map((c) => (rnd() < 0.2 ? (c === "A" ? "G" : "A") : c))
+    .join("");
+  await page.getByLabel("FASTA input").fill(`>diverged\n${diverged}\n`);
+  await page.getByRole("button", { name: "Analyse" }).click();
+  const warning = page.locator(".pr-warning");
+  await expect(warning).toBeVisible();
+  await expect(warning).toContainText(/identical to the SARS-CoV-2 spike reference/);
+  await expect(warning).toContainText(/unreliable/);
+
+  // And a clean example shows no caution.
+  await page.getByRole("button", { name: "SARS-CoV-2 example" }).click();
+  await expect(page.getByRole("heading", { name: "Threats separated from decoys" })).toBeVisible();
+  await expect(page.locator(".pr-warning")).toHaveCount(0);
+});

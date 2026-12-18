@@ -164,3 +164,45 @@ export function chooseRouting(records: RoutedRecord[]): Routing {
   }
   return { pathogen: [...ids][0], records: matched, unmatched };
 }
+
+/**
+ * Plain-language cautions about an input the scorers will still process.
+ *
+ * Routing decides whether a sequence belongs to a supported pathogen at all.
+ * It does not say how close a relative it is, and both scorers assume a close
+ * one: a variant of concern differs from its reference in a few percent of
+ * positions, and the models were fitted on such differences. A sequence far
+ * from that is scored anyway, so the person is told.
+ */
+export function inputWarnings(
+  record: { id: string; ambiguous: number },
+  identity: number,
+  indels: number,
+  reference: { label: string; length: number },
+): string[] {
+  const out: string[] = [];
+  if (identity < MIN_IDENTITY) {
+    out.push(
+      `${record.id}: only ${(identity * 100).toFixed(1)}% identical to the ${reference.label} reference. ` +
+        "The models assume a close relative, so treat these calls as unreliable.",
+    );
+  }
+  if (indels > MAX_INDEL_FRACTION * reference.length) {
+    out.push(
+      `${record.id}: covers only part of the protein, so ${indels} missing positions are listed as deletions. ` +
+        "The substitutions that were found are still scored.",
+    );
+  }
+  if (record.ambiguous > 0) {
+    out.push(
+      `${record.id}: ${record.ambiguous} ambiguous residue${record.ambiguous === 1 ? "" : "s"} ` +
+        "(X, B, Z or J) are not scored, and a run of them may be reported as deletions.",
+    );
+  }
+  return out;
+}
+
+/** A variant of concern differs from its reference in a few percent of positions. */
+export const MIN_IDENTITY = 0.95;
+/** More than a fifth of the reference missing means a fragment, not a full protein. */
+export const MAX_INDEL_FRACTION = 0.2;

@@ -61,6 +61,7 @@ type FluResult = {
   pathogen: "influenza";
   label: string;
   routing: Routing;
+  warnings: string[];
   meta: {
     reference: string;
     boundary: string;
@@ -103,6 +104,7 @@ type FluResult = {
 type Sars2Result = {
   pathogen: "sars2";
   routing: Routing;
+  warnings: string[];
   meta: {
     reference: string;
     esmMode: string;
@@ -347,6 +349,16 @@ export default function Predict() {
       </section>
 
 
+      {result && result.warnings.length > 0 && (
+        <div className="pr-warning" role="status">
+          <AlertTriangle size={15} />
+          <ul>
+            {result.warnings.map((w) => (
+              <li key={w}>{w}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       {result && result.routing.unmatched.length > 0 && (
         <div className="pr-error" role="status">
           <AlertTriangle size={15} /> {result.routing.unmatched.length} record

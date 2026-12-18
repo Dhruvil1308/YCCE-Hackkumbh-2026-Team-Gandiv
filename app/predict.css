@@ -376,3 +376,28 @@
 .pr-table td.neg {
   color: #c13b3b;
 }
+
+/* A caution about an input that was still processed. Derived from the theme so
+   it reads in both the light and the dark theme. */
+.pr-warning {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  border: 1px solid color-mix(in srgb, #d99a1c 60%, var(--line));
+  background: color-mix(in srgb, #d99a1c 14%, var(--surface));
+  color: var(--ink);
+  border-radius: 11px;
+  padding: 12px 14px;
+  font-size: 0.85rem;
+}
+.pr-warning svg {
+  flex: none;
+  margin-top: 2px;
+  color: #d99a1c;
+}
+.pr-warning ul {
+  margin: 0;
+  padding-left: 16px;
+  display: grid;
+  gap: 4px;
+}

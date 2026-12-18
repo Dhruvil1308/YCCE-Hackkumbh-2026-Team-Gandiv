@@ -9,7 +9,7 @@ import { NextResponse } from "next/server";
 import { loadBundle, loadFluBundle } from "../../../lib/engine/bundle.ts";
 import { analyseRecords } from "../../../lib/engine/escape.ts";
 import { analyseFlu } from "../../../lib/engine/flu.ts";
-import { chooseRouting, routeRecords, type Reference } from "../../../lib/engine/router.ts";
+import { chooseRouting, inputWarnings, routeRecords, type Reference } from "../../../lib/engine/router.ts";
 import { organEntry, affinityFoldChange } from "../../../lib/engine/tropism.ts";
 import { simulate, sensitivity, DEFAULTS } from "../../../lib/engine/ode.ts";
 import { conservedSites, conservedPatches } from "../../../lib/engine/conserved.ts";
@@ -109,10 +109,17 @@ export async function POST(request: Request) {
 
   if (routing.pathogen === "influenza" && flu) {
     const results = analyseFlu(flu, routing.records);
+    const warnings = results.flatMap((r) =>
+      inputWarnings(r.record, r.identity, r.indels.length, {
+        label: flu.label,
+        length: flu.reference.length,
+      }),
+    );
     return NextResponse.json({
       pathogen: "influenza",
       label: flu.label,
       routing: routingSummary,
+      warnings,
       meta: {
         reference: flu.reference.description,
         boundary: flu.boundary,
@@ -168,9 +175,16 @@ export async function POST(request: Request) {
   const affinity = affinityFoldChange(all);
   const elapsed = performance.now() - started;
 
+  const warnings = records.flatMap((r) =>
+    inputWarnings(r.record, r.identity, r.indels.length, {
+      label: "SARS-CoV-2 spike",
+      length: bundle.reference.length,
+    }),
+  );
   return NextResponse.json({
     pathogen: "sars2",
     routing: routingSummary,
+    warnings,
     meta: {
       reference: bundle.reference.uniprot,
       referenceLength: bundle.reference.length,

@@ -224,3 +224,30 @@ test("containment is high for a mutant and negligible for a stranger", () => {
   assert.ok(containment(mutate(HA, [[100, "W"]]), ref) > 0.97);
   assert.ok(containment(spike.reference.sequence.slice(0, 500), ref) < 0.01);
 });
+
+test("cautions fire for diverged, partial and ambiguous input, and only then", async () => {
+  const { inputWarnings, MIN_IDENTITY } = await import("../lib/engine/router.ts");
+  const ref = { label: "SARS-CoV-2 spike", length: 1273 };
+  const clean = { id: "ok", ambiguous: 0 };
+
+  // A variant of concern differs in a few percent of positions: no noise.
+  assert.deepEqual(inputWarnings(clean, 0.97, 0, ref), []);
+  assert.deepEqual(inputWarnings(clean, 1, 3, ref), []);
+  assert.ok(MIN_IDENTITY > 0.9 && MIN_IDENTITY < 1);
+
+  const far = inputWarnings(clean, 0.8, 0, ref);
+  assert.equal(far.length, 1);
+  assert.match(far[0], /80\.0% identical/);
+  assert.match(far[0], /unreliable/);
+
+  // A fragment is flagged once the missing part exceeds a fifth of the protein.
+  assert.equal(inputWarnings(clean, 0.99, 254, ref).length, 0);
+  const partial = inputWarnings(clean, 0.99, 1072, ref);
+  assert.equal(partial.length, 1);
+  assert.match(partial[0], /only part of the protein/);
+
+  const amb = inputWarnings({ id: "x", ambiguous: 40 }, 0.99, 40, ref);
+  assert.equal(amb.length, 1);
+  assert.match(amb[0], /40 ambiguous residues/);
+  assert.match(inputWarnings({ id: "x", ambiguous: 1 }, 0.99, 0, ref)[0], /1 ambiguous residue /);
+});
