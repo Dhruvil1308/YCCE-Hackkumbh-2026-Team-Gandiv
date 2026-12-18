@@ -162,7 +162,14 @@ def main() -> int:
         ),
         encoding="utf-8",
     )
-    print(f"\nWrote {manifest_path.relative_to(ROOT)} with {len(manifest)} entries.")
+    # cache/raw/ is git-ignored (the downloads are re-fetchable), but the record
+    # of exactly which bytes were used must be committed so the evaluation report
+    # can cite sizes and checksums that a reviewer can verify.
+    tracked = ROOT / "cache" / "spike" / "data_manifest.json"
+    tracked.parent.mkdir(parents=True, exist_ok=True)
+    tracked.write_text(manifest_path.read_text(encoding="utf-8"), encoding="utf-8")
+    print(f"\nWrote {manifest_path.relative_to(ROOT)} and {tracked.relative_to(ROOT)} "
+          f"with {len(manifest)} entries.")
     return 0
 
 

@@ -1,0 +1,53 @@
+{
+  "rankedSites": 1184,
+  "chanceMedianRank": 592,
+  "topTenthSize": 118,
+  "regions": [
+    {
+      "name": "fusion peptide",
+      "from": 816,
+      "to": 834,
+      "sitesRanked": 19,
+      "medianRank": 95,
+      "inTopTenPercent": 11,
+      "pValueTopTenth": 2.3455854435253034e-7
+    },
+    {
+      "name": "HR1 core",
+      "from": 912,
+      "to": 988,
+      "sitesRanked": 77,
+      "medianRank": 80,
+      "inTopTenPercent": 46,
+      "pValueTopTenth": 3.377374582101665e-30
+    },
+    {
+      "name": "stem helix",
+      "from": 1146,
+      "to": 1159,
+      "sitesRanked": 14,
+      "medianRank": 399,
+      "inTopTenPercent": 1,
+      "pValueTopTenth": 0.7719908608697081
+    },
+    {
+      "name": "RBD class 4 (CR3022-like)",
+      "from": 369,
+      "to": 386,
+      "sitesRanked": 18,
+      "medianRank": 1027,
+      "inTopTenPercent": 0,
+      "pValueTopTenth": 0.9999999999991088
+    },
+    {
+      "name": "S2' cleavage site",
+      "from": 811,
+      "to": 815,
+      "sitesRanked": 5,
+      "medianRank": 372,
+      "inTopTenPercent": 1,
+      "pValueTopTenth": 0.40895521028604775
+    }
+  ],
+  "note": "Regions were fixed before inspecting the ranking and all are listed. A small p-value means more of the region sits in the top tenth than chance predicts."
+}

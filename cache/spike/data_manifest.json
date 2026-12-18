@@ -1,0 +1,77 @@
+{
+ "cutoff": "2021-11-01",
+ "files": {
+  "6M0J.pdb": {
+   "bytes": 583929,
+   "kind": "pdb",
+   "retrieved": "2026-12-18T13:22:54+00:00",
+   "sha256": "51f27a495c0c12fa87f459a2510a9268d4d48a34b63ba3e5db5ae7c672a26af5",
+   "source": "https://files.rcsb.org/download/6M0J.pdb"
+  },
+  "6VXX.pdb": {
+   "bytes": 2175660,
+   "kind": "pdb",
+   "retrieved": "2026-12-18T13:22:56+00:00",
+   "sha256": "0de64835498d4e8b52e35b59685a284b65e38c3e32bd14c769b05352ea87ee72",
+   "source": "https://files.rcsb.org/download/6VXX.pdb"
+  },
+  "freq_post_cutoff.json": {
+   "bytes": 176613,
+   "kind": "lapis",
+   "retrieved": "2026-12-18T13:23:10+00:00",
+   "sha256": "e1459d56944ca67354cc05149a903bcda7cc0a8ce55c8946f9bf646abdeb62f6",
+   "source": {
+    "dateFrom": "2021-11-01",
+    "dateTo": "2023-12-31",
+    "minProportion": "0.0001"
+   }
+  },
+  "freq_pre_cutoff.json": {
+   "bytes": 147465,
+   "kind": "lapis",
+   "retrieved": "2026-12-18T13:23:06+00:00",
+   "sha256": "5993c7014387d8f04614bca29c9927c55c31e39b9d381cea19ab008f39404e86",
+   "source": {
+    "dateFrom": "2019-12-01",
+    "dateTo": "2021-10-31",
+    "minProportion": "0.0001"
+   }
+  },
+  "hpa_receptor_expression.json": {
+   "bytes": 6594,
+   "kind": "hpa",
+   "retrieved": "2026-12-18T13:23:20+00:00",
+   "sha256": "fe7e076eb0ce7152e5e1d42a673d81304074941058b53c94dc1844b29fccbe6d",
+   "source": "see sources.py"
+  },
+  "rbd_antibody_escape.csv": {
+   "bytes": 5190626,
+   "kind": "csv",
+   "retrieved": "2026-12-18T13:22:58+00:00",
+   "sha256": "3c19e9d3f62ef182637fd9839337c4235f7b05bd50a570f69f2f1bcdf931623f",
+   "source": "https://raw.githubusercontent.com/jbloomlab/SARS2_RBD_Ab_escape_maps/main/processed_data/escape_calculator_data.csv"
+  },
+  "rbd_dms_binding_expression.csv": {
+   "bytes": 269319,
+   "kind": "csv",
+   "retrieved": "2026-12-18T13:22:58+00:00",
+   "sha256": "45cb4e14db40d9e1bc4873710a5c4af481557ea1a01cc8598fb068ff152ba608",
+   "source": "https://media.githubusercontent.com/media/jbloomlab/SARS-CoV-2-RBD_DMS/master/results/single_mut_effects/single_mut_effects.csv"
+  },
+  "spike_reference.fasta": {
+   "bytes": 1414,
+   "kind": "fasta",
+   "retrieved": "2026-12-18T13:22:54+00:00",
+   "sha256": "399308ca13674141add24eb388b1b4fc3a84330350075c18be0b4261166f8086",
+   "source": "https://rest.uniprot.org/uniprotkb/P0DTC2.fasta"
+  }
+ },
+ "holdout_window": [
+  "2021-11-01",
+  "2023-12-31"
+ ],
+ "train_window": [
+  "2019-12-01",
+  "2021-10-31"
+ ]
+}

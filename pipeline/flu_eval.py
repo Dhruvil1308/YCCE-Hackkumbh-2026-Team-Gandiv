@@ -70,6 +70,10 @@ HORIZON_MONTHS = 12   # inner label window length
 RECENT_DAYS = 90      # what counts as "recent" in the feature window
 MIN_WINDOW_STRAINS = 300
 
+# The configuration reported as the headline, fixed before the masked scan was
+# run. A comparison run with another matrix is written to its own file.
+HEADLINE_ESM = "wt"
+
 FEATURES = [
     "esm_llr", "rsa", "dissimilarity", "charge_shift", "hydropathy_shift",
     "log_freq", "log_recent", "trend", "entropy",
@@ -695,7 +699,11 @@ def main() -> int:
                 model_dump["coef"] = dict(zip(FEATURES, m.coef_[0].tolist()))
                 model_dump["intercept"] = float(m.intercept_[0])
                 results["tasks"][task_name]["coefficients"] = model_dump["coef"]
-            (FLU / "model.json").write_text(json.dumps(model_dump, indent=1), encoding="utf-8")
+            # model.json is the model the live app runs. Only the headline
+            # (wild-type) configuration may write it; a comparison run with
+            # another ESM matrix must not replace it.
+            if args.esm == HEADLINE_ESM:
+                (FLU / "model.json").write_text(json.dumps(model_dump, indent=1), encoding="utf-8")
 
     # ================================ regression ===========================
     print("\n=== TASK: FREQUENCY REGRESSION ===")
@@ -777,9 +785,11 @@ def main() -> int:
                    "perfect score. The chronological split removes both.",
     }
 
-    (FLU / "evaluation.json").write_text(json.dumps(results, indent=1, default=float),
-                                         encoding="utf-8")
-    print("\nwrote cache/flu/evaluation.json and cache/flu/model.json")
+    name = "evaluation.json" if args.esm == HEADLINE_ESM else f"evaluation_{args.esm}.json"
+    (FLU / name).write_text(json.dumps(results, indent=1, default=float), encoding="utf-8")
+    print(f"\nwrote cache/flu/{name}"
+          + (" and cache/flu/model.json" if args.esm == HEADLINE_ESM else
+             " (comparison run: evaluation.json and model.json untouched)"))
     return 0
 
 
