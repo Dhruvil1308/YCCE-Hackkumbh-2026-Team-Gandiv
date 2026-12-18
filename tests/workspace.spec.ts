@@ -50,3 +50,19 @@ test("timeline settings, scrub and playback", async ({ page }) => {
   await page.getByLabel("Simulation day").press("End");
   await expect(page.locator(".counter")).toContainText("Day 28");
 });
+test("phone layout, sample and guide", async ({ page }) => {
+  for (const width of [320, 375, 420, 768, 1024]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+  }
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.getByText("Upload FASTA").click();
+  await page.getByText("Try sample").click();
+  await page.getByText("Check format").click();
+  await expect(page.getByText(/Synthetic sample/)).toBeVisible();
+  await page.getByText("Done").click();
+  await page.getByLabel("Workspace guide").click();
+  await expect(page.getByRole("dialog")).toContainText("Explore the atlas");
+});

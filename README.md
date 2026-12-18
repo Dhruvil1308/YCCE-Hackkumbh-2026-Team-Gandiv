@@ -9,3 +9,5 @@ Select an organ in the atlas or switch to **3D**. Drag the schematic to rotate i
 This is an educational prototype. It makes no clinical or pathogen predictions.
 
 Use the response simulator to explore two fictional curves and change their timing.
+
+Check FASTA structure in the browser or use `npm run inspect -- path/to/file.fasta`.

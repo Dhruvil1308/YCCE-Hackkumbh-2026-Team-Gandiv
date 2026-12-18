@@ -5,11 +5,14 @@ import {
   LayoutGrid,
   CircleHelp,
   ChevronDown,
+  Upload as UploadIcon,
   Database,
   Virus,
   ArrowRight,
   ArrowLeft,
   Info,
+  Check,
+  Dna,
   ShieldCheck,
   Search,
   ArrowUpRight,
@@ -22,12 +25,15 @@ import { Icon, Dialog, enter, Evidence } from "./common";
 import Atlas from "./Atlas";
 import { defaults } from "../lib/workspace";
 import Simulation from "./Simulation";
+import type { Check as FileCheck } from "../lib/workspace";
+import Upload from "./Upload";
 
 const tabs = [
   { text: "Workspace", icon: LayoutGrid },
   { text: "Evidence library", icon: BookOpen },
 ];
 const titles = {
+  upload: "Upload FASTA",
   help: "Workspace guide",
   team: "Team Gandiv",
   evidence: "Historical evidence",
@@ -152,6 +158,7 @@ export default function Home() {
   const [modal, setModal] = useState<Modal | null>(null);
   const [day, change] = useState(7);
   const [settings, update] = useState(defaults);
+  const [check, save] = useState<FileCheck | null>(null);
   const details = useRef<HTMLDivElement>(null);
   const data = organs[organ];
   useEffect(() => {
@@ -227,7 +234,21 @@ export default function Home() {
             </div>
           </div>
           <div className="group actions">
-            {tab === 1 && (
+            {tab === 0 ? (
+              <button className="btn" onClick={() => setModal("upload")}>
+                {check ? (
+                  <>
+                    <Check />
+                    {check.example ? "Sample" : "FASTA"} checked
+                  </>
+                ) : (
+                  <>
+                    <UploadIcon />
+                    Upload FASTA
+                  </>
+                )}
+              </button>
+            ) : (
               <button className="btn" onClick={() => navigate(0)}>
                 <ArrowLeft />
                 Workspace
@@ -295,6 +316,9 @@ export default function Home() {
       </main>
       {modal && (
         <Dialog title={titles[modal]} close={close}>
+          {modal === "upload" && (
+            <Upload check={check} save={save} close={close} />
+          )}
           {modal === "team" && (
             <>
               <p>HackKumbh 2026 · MED-02</p>
@@ -321,6 +345,15 @@ export default function Home() {
                 Select a label to view historical COVID-19 observations. In 3D,
                 drag to rotate the schematic, then click an organ or use the
                 menu. The artwork is illustrative.
+              </p>
+              <h3>
+                <Dna />
+                Check a FASTA file
+              </h3>
+              <p>
+                Upload or paste text to check headers and lengths. No sequence
+                is sent to a server. A file check cannot determine variant
+                identity or organ involvement.
               </p>
               <h3>
                 <Activity />

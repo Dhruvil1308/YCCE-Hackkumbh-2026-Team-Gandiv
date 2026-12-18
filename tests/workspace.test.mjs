@@ -1,8 +1,39 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { curves, days, defaults } from "../lib/workspace.ts";
+import {
+  inspectFasta,
+  sample,
+  curves,
+  days,
+  LIMIT,
+  defaults,
+} from "../lib/workspace.ts";
 import { organs, organKeys } from "../lib/evidence.ts";
 
+test("counts wrapped multi-record text, without retaining contents", () => {
+  const check = inspectFasta(
+    "\ufeff>one description\r\nAa-.\r\nB*\r\n\r\n>two\r\n Abc\r\n",
+  );
+  assert.deepEqual(check, { records: 2, shortest: 3, longest: 6, total: 9 });
+  assert.equal(inspectFasta(sample).total, 28);
+});
+test("rejects empty, malformed and oversize input", () => {
+  for (const text of [
+    "",
+    "plain",
+    ">",
+    ">a\n>b\na",
+    ">a\n123",
+    ">a\na\n>b",
+    ">a\na$",
+    "x".repeat(LIMIT + 1),
+  ])
+    assert.throws(() => inspectFasta(text));
+});
+test("checks arbitrary input at runtime", () => {
+  for (let length = 1; length <= 20; length++)
+    assert.equal(inspectFasta(">row\n" + "Z".repeat(length)).total, length);
+});
 test("graphic signals stay bounded across the UI range and respond to settings", () => {
   for (let peak = 3; peak <= 12; peak++)
     for (let delay = 0; delay <= 9; delay++) {
