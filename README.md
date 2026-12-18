@@ -23,6 +23,14 @@ On the local Next.js server, choose **Public health history → Simplify history
 
 The browser posts a topic ID without a request body to a loopback-only endpoint. The server sends fixed instructions and the corresponding bundled paragraph to the OpenAI Responses API with `store: false`. Uploads, counts, search terms, session reports and chart settings are excluded. A successful rewrite is reused in memory for that server process. Generated text can contain mistakes. **Show original** restores the cited text, which is also used in all exports. Missing keys, failed requests and changed dates leave the original visible. The offline ZIP omits this control and route.
 
+## 3D anatomy studio
+
+Open [the studio](http://127.0.0.1:3003/predict) when running on port 3003, or choose **3D studio** in the workspace. **Upload FASTA → Check format → View counts in 3D studio** carries just the summary into the studio. On the studio page, drop a file, paste text or use the synthetic sample. Check format to see record counts, total characters and an animated length chart. Clear removes the current summary. A full reload clears the session.
+
+The model marks the manually selected structure. Selecting another organ or choosing **Replay highlight** draws the label and animates a brief sweep over that structure. Use the toolbar for zoom, isolation, rotation and reset. Reduced motion leaves a static label. The chart and model are independent. The `/predict` address is an educational view and makes no infection or timing prediction.
+
+This edition uses the separate `education-3d` branch. With dependencies installed, run `npm run build` followed by `npm start -- -H 127.0.0.1 -p 3003`. In the extracted offline ZIP, use `node start.mjs 3003` instead and open the same URL.
+
 ## SQLite and Prisma
 
 In **Evidence library → Dataset**, change the year to query SQLite. **Database details** shows the data source, the query driver, the date range, the number of weeks selected and the original CSV checksum. The download button always gives the complete source CSV.

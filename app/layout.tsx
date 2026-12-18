@@ -4,6 +4,7 @@ import "./library.css";
 import "./reports.css";
 import "./verification.css";
 import "./study.css";
+import "./studio.css";
 import "@fontsource-variable/inter";
 import type { Metadata } from "next";
 

@@ -1,8 +1,11 @@
 "use client";
+import { usePathname } from "next/navigation";
+import Studio from "./Studio";
 import { useState, useRef, useEffect } from "react";
 import {
   BookOpen,
   LayoutGrid,
+  Box,
   FileText,
   CircleHelp,
   ChevronDown,
@@ -88,6 +91,7 @@ function ThemeSwitch() {
 type Feedback = { message: string; undo?: () => void; route: string };
 
 export default function Home() {
+  const studio = usePathname() === "/predict";
   const [route, setRoute] = useState<Panel | "workspace" | "reports">(
     "workspace",
   );
@@ -198,11 +202,23 @@ export default function Home() {
   }, []);
   useEffect(() => {
     document.title =
-      (tab === 0 ? "Research workspace" : tabs[tab].text) + " · PathoShield AI";
-  }, [tab]);
+      (studio
+        ? "3D studio"
+        : tab === 0
+          ? "Research workspace"
+          : tabs[tab].text) + " · PathoShield AI";
+  }, [studio, tab]);
   useEffect(() => {
     setModal(null);
-  }, [route]);
+  }, [route, studio]);
+  // Only the path changes. The file counts never enter the URL or history state.
+  function switchStudio(open: boolean) {
+    close();
+    setRoute("workspace");
+    setThree(true);
+    window.history.pushState(null, "", open ? "/predict" : "/");
+    window.scrollTo(0, 0);
+  }
   function navigate(next: number | Panel) {
     const target =
       typeof next === "number"
@@ -218,6 +234,17 @@ export default function Home() {
     setPreview(key);
     setModal("evidence");
   }
+  if (studio)
+    return (
+      <Studio
+        organ={organ}
+        select={setOrgan}
+        topic={topic}
+        check={check}
+        save={save}
+        back={() => switchStudio(false)}
+      />
+    );
   return (
     <>
       <header>
@@ -299,6 +326,14 @@ export default function Home() {
                     <BookOpen />
                     Public health history
                   </button>
+                  {tab === 0 && (
+                    <button
+                      className="link history-link"
+                      onClick={() => switchStudio(true)}
+                    >
+                      <Box /> 3D studio
+                    </button>
+                  )}
                 </div>
               )
             ) : (
@@ -440,6 +475,7 @@ export default function Home() {
               save={save}
               close={close}
               next={() => setModal("topics")}
+              studio={() => switchStudio(true)}
             />
           )}
           {modal === "topics" && (

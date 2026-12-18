@@ -79,6 +79,7 @@ try {
   }
   for (const required of [
     "index.html",
+    "predict.html",
     "icon.svg",
     "atlas.png",
     "atlas-dark.png",
@@ -107,6 +108,7 @@ Use node start.mjs 3200 for a fixed port. Press Ctrl+C to stop the server.
 Run node start.mjs --check to verify the site files without launching the server.
 Keep pathoshield.db and weekly.ts next to start.mjs. The local database is read-only.
 Open Demo check, choose a report period and download the PDF or JSON verification report.
+Open /predict on the local server for the educational 3D studio and file counts.
 3D model credit and modifications are in licenses/BodyParts3D.md.
 No npm install or internet required. External citations need a connection.
 Educational prototype only. Signals are fictional. FASTA checks cover file structure only.

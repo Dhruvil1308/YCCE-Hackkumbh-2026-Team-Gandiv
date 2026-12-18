@@ -13,8 +13,58 @@ const angles: Record<Organ, [number, number]> = {
   liver: [-0.38, 0.29],
 };
 
+// Two short arcs orbit one selected structure, behind and in front of its
+// surface. Their geometry is shared and only allocated in the annotated view.
+function focusRings(body: T.Object3D) {
+  const group = new T.Group();
+  const band = new T.TorusGeometry(1, 0.009, 8, 112, Math.PI * 1.68);
+  const tip = new T.SphereGeometry(0.028, 12, 10);
+  const colors = [0x71fff0, 0xc6b1ff].map(
+    (color) =>
+      new T.MeshBasicMaterial({
+        color,
+        transparent: true,
+        depthWrite: false,
+        blending: T.AdditiveBlending,
+      }),
+  );
+  const arcs = colors.map((material, i) => {
+    const arc = new T.Mesh(band, material);
+    const point = new T.Mesh(tip, material);
+    point.position.x = 1;
+    arc.add(point);
+    arc.rotation.x = Math.PI / 2 + (i ? 0.33 : -0.33);
+    arc.rotation.y = i ? 0.28 : -0.28;
+    arc.renderOrder = point.renderOrder = 4;
+    group.add(arc);
+    return arc;
+  });
+  group.visible = false;
+  body.add(group);
+  return {
+    draw(box: T.Box3, size: T.Vector3, phase: number) {
+      group.visible = phase < 1;
+      if (!group.visible) return;
+      box.getCenter(group.position);
+      const radius = Math.max(size.x, size.y, size.z) * (0.54 + 0.12 * phase);
+      group.scale.setScalar(radius);
+      arcs.forEach((arc, i) => {
+        arc.rotation.z = i * Math.PI - phase * Math.PI * 2;
+        arc.material.opacity = Math.sin(phase * Math.PI) * 0.9;
+      });
+    },
+    dispose() {
+      group.removeFromParent();
+      band.dispose();
+      tip.dispose();
+      colors.forEach((color) => color.dispose());
+    },
+  };
+}
+
 export default function Model({
   organ,
+  trace,
   select,
   zoom,
   reset,
@@ -25,6 +75,7 @@ export default function Model({
   setZoom,
 }: {
   organ: Organ;
+  trace?: number;
   select: (key: Organ) => void;
   zoom: number;
   reset: number;
@@ -55,6 +106,7 @@ export default function Model({
     };
   }, []);
   const callback = useRef(select);
+  const marker = useRef<SVGSVGElement>(null);
   const tip = useRef<HTMLSpanElement>(null);
   const update = useRef<
     (
@@ -65,6 +117,7 @@ export default function Model({
       turn: boolean,
       bones: boolean,
       layer: LungLayer,
+      replay?: number,
     ) => void
   >(() => {});
   useEffect(() => {
@@ -101,6 +154,41 @@ export default function Model({
     const target = new T.Vector3();
     const size = new T.Vector3();
     const anchor = new T.Vector3();
+
+    const rings = trace !== undefined ? focusRings(body) : null;
+    let lastTrace = trace;
+    let elapsed = 0;
+
+    // Project the manual selection every time the model moves. The annotation
+    // is an anatomy label only, with no connection to the file overview.
+    function locate() {
+      const svg = marker.current;
+      if (!svg) return;
+      const w = canvas.clientWidth,
+        h = canvas.clientHeight;
+      const x = w * (0.5 + anchor.x * 0.5);
+      const y = h * (0.5 - anchor.y * 0.5);
+      const labelWidth = active === "nasal" ? 86 : 48;
+      const labelX = w - (w < 586 ? 58 : 70) - labelWidth;
+      const labelY = T.MathUtils.clamp(
+        y < h * 0.38 ? y + 72 : y - 72,
+        32,
+        h - 36,
+      );
+      const dy = labelY - y;
+      const dx = labelX - 7 - x;
+      const elbow = Math.min(Math.abs(dy), dx * 0.65);
+      const line = svg.querySelector("path")!;
+      const label = svg.querySelector("text")!;
+      const showLabel = !only && dx >= 48 && labelX > 150;
+      label.style.display = line.style.display = showLabel ? "" : "none";
+      svg.style.transform = "translate(" + x + "px," + y + "px)";
+      if (showLabel) {
+        line.setAttribute("d", "M0 0h14l" + elbow + " " + dy + "H" + dx);
+        label.setAttribute("x", String(dx + 5));
+        label.setAttribute("y", String(dy + 4));
+      }
+    }
 
     function paint(dt: number) {
       const motion = !still.matches;
@@ -146,10 +234,19 @@ export default function Model({
       body.position.copy(offset).applyQuaternion(body.quaternion).negate();
       camera.zoom = shownZoom;
       camera.updateProjectionMatrix();
-      highlight(active, hovered, only, bones, lungLayer);
+      elapsed = motion ? Math.min(1, elapsed + dt / 1.65) : 1;
+      const tracing = lastTrace !== undefined && elapsed < 1;
+      rings?.draw(box, size, elapsed);
+      body.updateMatrixWorld();
+      camera.updateMatrixWorld();
+      box.getCenter(anchor).applyMatrix4(body.matrixWorld).project(camera);
+      // Overshoot the projected bounding sphere so the highlight fades out.
+      const radius = (size.length() * 0.5 * shownZoom) / camera.top + 0.18;
+      const sweep = tracing ? anchor.y + radius * (1 - 2 * elapsed) : -3;
+      highlight(active, hovered, only, bones, lungLayer, sweep);
       renderer.render(body, camera);
+      if (marker.current) locate();
       if (!only) {
-        box.getCenter(anchor).applyMatrix4(body.matrixWorld).project(camera);
         canvas.style.setProperty(
           "--glow-x",
           (50 + anchor.x * 50).toFixed(1) + "%",
@@ -160,6 +257,7 @@ export default function Model({
         );
       }
       return (
+        tracing ||
         homing ||
         turning ||
         Math.abs(drift) > 0.002 ||
@@ -222,7 +320,26 @@ export default function Model({
       }
     };
     let reference = reset;
-    update.current = (key, z, r, isolate, turn, frameVisible, nextLayer) => {
+    update.current = (
+      key,
+      z,
+      r,
+      isolate,
+      turn,
+      frameVisible,
+      nextLayer,
+      replay,
+    ) => {
+      if (
+        lastTrace !== replay ||
+        active !== key ||
+        isolate !== only ||
+        nextLayer !== lungLayer ||
+        reference !== r
+      ) {
+        lastTrace = replay;
+        elapsed = 0;
+      }
       clearTip();
       if (r !== reference || isolate !== only || (isolate && active !== key)) {
         homing = true;
@@ -384,13 +501,14 @@ export default function Model({
         canvas.onpointerup =
         canvas.onkeydown =
           null;
+      rings?.dispose();
       renderer.dispose();
     };
   }, [model, setZoom]);
   useEffect(() => {
     callback.current = select;
-    update.current(organ, zoom, reset, solo, spin, skeleton, layer);
-  }, [model, organ, zoom, reset, select, solo, spin, skeleton, layer]);
+    update.current(organ, zoom, reset, solo, spin, skeleton, layer, trace);
+  }, [model, organ, zoom, reset, select, solo, spin, skeleton, layer, trace]);
   return failed ? (
     <p className="fallback" role="status">
       {failed} Switch to Atlas to explore organs on this device.
@@ -401,6 +519,17 @@ export default function Model({
     </span>
   ) : (
     <>
+      {trace !== undefined && (
+        <svg ref={marker} className="model-marker" aria-hidden="true">
+          <g key={organ + "-" + trace + "-" + solo}>
+            <path pathLength={1} />
+            <circle className="trace-wave" r="9" />
+            <circle className="trace-ring" r="9" />
+            <circle className="trace-dot" r="3.5" />
+            <text>{organs[organ].name}</text>
+          </g>
+        </svg>
+      )}
       <span hidden className="part-tip" ref={tip} />
       <canvas
         tabIndex={0}

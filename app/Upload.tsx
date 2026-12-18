@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   CloudUpload,
   Dna,
+  ChartNoAxesColumn,
   LockKeyhole,
   CircleCheck,
   AlertCircle,
@@ -12,19 +13,69 @@ export default function Upload({
   save,
   close,
   next,
+  studio,
 }: {
   check: Check | null;
   save: (value: Check | null) => void;
   close: () => void;
   next: () => void;
+  studio: () => void;
 }) {
+  if (check)
+    return (
+      <>
+        <div className="notice success">
+          <CircleCheck /> {check.example ? "Synthetic sample" : "Local input"} ·
+          Format check passed
+        </div>
+        <div className="stats">
+          {[
+            ["Records", check.records],
+            ["Sequence characters", check.total],
+            ["Shortest record", check.shortest],
+            ["Longest record", check.longest],
+          ].map(([k, v]) => (
+            <div key={k}>
+              <small>{k}</small>
+              <strong>{v.toLocaleString("en-US")}</strong>
+            </div>
+          ))}
+        </div>
+        <p>
+          Only these counts are attached to the report. The historical evidence
+          and illustrative curves are independent of this check.
+        </p>
+        <button className="btn primary wide" onClick={studio}>
+          <ChartNoAxesColumn /> View counts in 3D studio
+        </button>
+        <div className="study-start">
+          <button
+            className="link"
+            onClick={() => {
+              save(null);
+            }}
+          >
+            Remove result
+          </button>
+          <button className="btn" onClick={close}>
+            Done
+          </button>
+          <button className="btn" onClick={next}>
+            Choose evidence
+          </button>
+        </div>
+      </>
+    );
+  return <FormatInput save={save} />;
+}
+
+export function FormatInput({ save }: { save: (value: Check) => void }) {
   const [content, set] = useState("");
   const [example, setExample] = useState(false);
   const [error, message] = useState("");
   const [drag, dragging] = useState(false);
   const [busy, loading] = useState(false);
   const [filename, name] = useState("");
-  const [done, finish] = useState(!!check);
   const reset = () => {
     set("");
     name("");
@@ -59,54 +110,10 @@ export default function Upload({
     try {
       save({ ...inspectFasta(content), example });
       reset();
-      finish(true);
     } catch (e) {
       message(e instanceof Error ? e.message : "Invalid file.");
     }
   }
-  if (done && check)
-    return (
-      <>
-        <div className="notice success">
-          <CircleCheck /> {check.example ? "Synthetic sample" : "Local input"} ·
-          Format check passed
-        </div>
-        <div className="stats">
-          {[
-            ["Records", check.records],
-            ["Sequence characters", check.total],
-            ["Shortest record", check.shortest],
-            ["Longest record", check.longest],
-          ].map(([k, v]) => (
-            <div key={k}>
-              <small>{k}</small>
-              <strong>{v.toLocaleString("en-US")}</strong>
-            </div>
-          ))}
-        </div>
-        <p>
-          Only these counts are attached to the report. The historical evidence
-          and illustrative curves are independent of this check.
-        </p>
-        <div className="study-start">
-          <button
-            className="link"
-            onClick={() => {
-              save(null);
-              finish(false);
-            }}
-          >
-            Remove result
-          </button>
-          <button className="btn" onClick={close}>
-            Done
-          </button>
-          <button className="btn primary" onClick={next}>
-            Choose evidence
-          </button>
-        </div>
-      </>
-    );
   return (
     <>
       <p>

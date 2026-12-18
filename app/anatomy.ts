@@ -27,6 +27,7 @@ function materialFor(name: string) {
     vertexColors: true,
     uniforms: {
       selected: { value: 0 },
+      traceY: { value: -3 },
       hover: { value: 0 },
       density: { value: name === "cranium" ? 0.5 : 1 },
     },
@@ -40,17 +41,20 @@ function materialFor(name: string) {
     vertexShader: `
       varying vec3 viewNormal;
       varying float ambient;
+      varying float screenY;
       void main() {
         viewNormal = normalize(normalMatrix * normal);
         ambient = color.r;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+        screenY = gl_Position.y / gl_Position.w;
       }`,
     // The ramps are authored directly in display space. Vertex occlusion
     // preserves creases as the camera moves without screen-space effects.
     fragmentShader: `
       varying vec3 viewNormal;
       varying float ambient;
-      uniform float selected, hover, density;
+      varying float screenY;
+      uniform float selected, hover, density, traceY;
       void main() {
         vec3 n = normalize(viewNormal);
         float key = dot(n, normalize(vec3(-.58, .77, .28))) * .5 + .5;
@@ -90,6 +94,15 @@ function materialFor(name: string) {
           ink = mix(vec3(.46,.07,.29),vec3(1.,.68,.60),light) + .16*glint;
         #endif
         ink += hover * vec3(.12,.2,.17);
+        // A short light pass across the selected surface follows the camera.
+        if (selected > .5 && traceY > -2.) {
+          float d = abs(screenY - traceY);
+          float line = 1. - smoothstep(.002,.012,d);
+          float glow = exp(-d * 19.);
+          ink = mix(ink, vec3(.47, .97, 1.), .42 * glow);
+          ink += vec3(.33, .5, .52) * line;
+          alpha = max(alpha, .95 * glow);
+        }
         gl_FragColor = vec4(ink, alpha);
       }`,
   });
@@ -135,6 +148,7 @@ export async function loadAnatomy(signal: AbortSignal) {
     solo: boolean,
     frame: boolean,
     layer: LungLayer,
+    traceY = -3,
   ) {
     for (const mesh of meshes) {
       const id = mesh.userData.key;
@@ -152,6 +166,7 @@ export async function loadAnatomy(signal: AbortSignal) {
               ? 0.24
               : 0.39;
       }
+      u.traceY.value = traceY;
       u.selected.value = id === key ? 1 : 0;
       u.hover.value = id === hovered && !solo ? 1 : 0;
     }

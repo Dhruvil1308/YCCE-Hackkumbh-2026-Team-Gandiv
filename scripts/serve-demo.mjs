@@ -105,7 +105,12 @@ if (args.includes("--check")) {
 }
 const server = createServer((request, response) => {
   const path = request.url.split("?")[0];
-  const key = path === "/" ? "/index.html" : path;
+  const key =
+    path === "/"
+      ? "/index.html"
+      : path === "/predict" || path === "/predict/"
+        ? "/predict.html"
+        : path;
   if (key === "/api/weekly" && ["GET", "HEAD"].includes(request.method)) {
     const year = reportingYear(
       new URLSearchParams(request.url.slice(path.length)),

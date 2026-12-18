@@ -920,3 +920,99 @@ test("workspace preview and both exports match the day, settings and file summar
     example: false,
   });
 });
+
+test("3D studio keeps local counts on navigation and keeps anatomy manual", async ({
+  page,
+}) => {
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  const requests: string[] = [];
+  page.on("request", (req) =>
+    requests.push(req.url() + " " + (req.postData() ?? "")),
+  );
+  await click("Upload FASTA");
+  await page.locator("textarea").fill(">private_heading\nZZZZZ\n>row\nXXX");
+  await click("Check format");
+  await click("View counts in 3D studio");
+  await expect(page).toHaveURL(/\/predict$/);
+  await expect(page.locator(".studio-totals dd")).toHaveText(["2", "8"]);
+  await expect(page.locator(".studio-bars strong")).toHaveText(["3", "4", "5"]);
+  await expect(page.locator("canvas")).toBeVisible();
+  await click("Brain");
+  await expect(page.locator(".model-marker text")).toHaveText("Brain");
+  await click("Replay highlight");
+  await click("Replay length chart");
+  await click("Check another file");
+  await page.locator("input[type=file]").setInputFiles({
+    name: "private_check.fa",
+    mimeType: "text/plain",
+    buffer: Buffer.from(">another_private_heading\nZZZZZZZ"),
+  });
+  await click("Check format");
+  await expect(page.locator(".studio-bars strong")).toHaveText(["7", "7", "7"]);
+  await expect(selected(page)).toHaveText("Brain");
+  await expect(page.locator(".model-marker text")).toHaveText("Brain");
+  await page.goBack();
+  await expect(
+    page.getByRole("button", { name: "FASTA checked" }),
+  ).toBeVisible();
+  await page.goForward();
+  await expect(page.locator(".studio-totals dd")).toHaveText(["1", "7"]);
+  expect(requests.join(" ")).not.toMatch(/private_heading|ZZZZZ|private_check/);
+  await page.reload();
+  await expect(page.locator("textarea")).toBeEmpty();
+  await expect(page.locator(".studio-counts")).toHaveCount(0);
+});
+
+test("3D studio supports a direct URL, manual selection, and motion preferences", async ({
+  page,
+}) => {
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/predict");
+  await expect(page.locator("canvas")).toBeVisible();
+  await click("Nasal cavity");
+  const label = page.locator(".model-marker text");
+  await expect(label).toBeVisible();
+  await expect(label).toHaveText("Nasal cavity");
+  const box = (await label.boundingBox())!;
+  expect(box.x + box.width).toBeLessThan(
+    (await page.locator(".zoom").boundingBox())!.x,
+  );
+  await expect(page.locator(".trace-button")).toBeHidden();
+  await page.locator("canvas").press("ArrowDown");
+  await expect(selected(page)).toHaveText("Liver");
+  await click("Isolate organ");
+  await expect(label).toBeHidden();
+  await click("Reset view");
+  await expect(label).toBeVisible();
+  for (const width of [320, 375, 760, 768, 1024]) {
+    await page.setViewportSize({ width, height: 790 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+  }
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.locator("textarea").fill("no header");
+  await click("Check format");
+  await expect(page.locator(".studio-file").getByRole("alert")).toContainText(
+    "header",
+  );
+  await click("Try sample");
+  await click("Check format");
+  await expect(page.locator(".studio-bars strong")).toHaveText([
+    "12",
+    "14",
+    "16",
+  ]);
+  await expect(page.locator(".studio-bars i").last()).toHaveCSS(
+    "transform",
+    "none",
+  );
+  await click("Clear");
+  await expect(page.locator("textarea")).toBeEmpty();
+  await click("Workspace");
+  await click("3D studio");
+  await expect(page).toHaveURL(/\/predict$/);
+});

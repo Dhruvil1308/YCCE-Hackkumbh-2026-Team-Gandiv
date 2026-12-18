@@ -169,12 +169,15 @@ export default function Atlas({
   topic,
   three,
   setThree,
+  annotated = false,
 }: Props & {
   topic: Topic;
+  annotated?: boolean;
   three: boolean;
   setThree: (value: boolean) => void;
   sources?: (organ: Organ) => void;
 }) {
+  const [trace, replay] = useState(0);
   const [zoom, setZoom] = useState(1);
   const [solo, isolate] = useState(false);
   const [spin, setSpin] = useState(false);
@@ -251,6 +254,7 @@ export default function Atlas({
           >
             <Model
               organ={organ}
+              trace={annotated ? trace : undefined}
               select={select}
               zoom={zoom}
               reset={reset}
@@ -373,7 +377,9 @@ export default function Atlas({
         <div className="organ-readout" aria-live="polite">
           <div className="model-description">
             <strong>{data.name}</strong>
-            <span className="model-note">Illustrative model</span>
+            <span className="model-note">
+              {annotated ? "Manual selection" : "Illustrative model"}
+            </span>
             <small>
               {inspectLungs
                 ? {
@@ -397,6 +403,16 @@ export default function Atlas({
               ))}
             </div>
           )}
+          {annotated && (
+            <button
+              className="link trace-button motion-control"
+              onClick={() => replay((value) => value + 1)}
+              aria-label="Replay highlight"
+            >
+              <Scan />
+              <span>Replay highlight</span>
+            </button>
+          )}
           {sources && (
             <button
               className="link"
@@ -417,7 +433,7 @@ export default function Atlas({
       )}
       {full && (
         <div className="atlas-foot">
-          <b>{data.name}</b> {data.summary}
+          <b>{data.name}</b> {annotated ? data.parts : data.summary}
         </div>
       )}
     </>
