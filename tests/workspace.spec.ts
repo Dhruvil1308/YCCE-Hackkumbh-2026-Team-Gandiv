@@ -141,6 +141,45 @@ test("manual topic, concepts, 3D anatomy and report stay together", async ({
   expect(report.concept.name).toBe("Tropism");
   expect(report.fastaFormatCheck.total).toBe(28);
 });
+test("public history is optional, private and available offline", async ({
+  page,
+}) => {
+  const dialog = page.getByRole("dialog");
+  const simplify = dialog.getByRole("button", { name: "Simplify history" });
+  const requests: string[] = [];
+  await page.route("**/api/history*", async (route) => {
+    const req = route.request();
+    const path = new URL(req.url()).search;
+    requests.push(path);
+    expect(req.method()).toBe("POST");
+    expect(req.headers()["x-pathoshield-history"]).toBe("1");
+    expect(req.postData()).toBeNull();
+    if (path === "?topic=hbv") return route.abort("internetdisconnected");
+    await route.fulfill({
+      json: { source: "openai", summary: "Short example from 1945 and 2003." },
+    });
+  });
+  await page.getByRole("button", { name: "Upload FASTA" }).click();
+  await page.locator("textarea").fill(">privateheader\nXYZZZXY");
+  await dialog.getByRole("button", { name: "Check format" }).click();
+  await dialog.getByRole("button", { name: "Choose evidence" }).click();
+  await expect(dialog).toContainText("civilian use");
+  expect(requests).toHaveLength(0);
+  if (process.env.LOCAL_ONLY) {
+    await expect(simplify).toHaveCount(0);
+    return;
+  }
+  await simplify.click();
+  await expect(dialog).toContainText("Short example");
+  await dialog.getByRole("button", { name: "Show original" }).click();
+  await expect(dialog).toContainText("civilian use");
+  await dialog.getByRole("button", { name: "Hepatitis B virus" }).click();
+  await simplify.click();
+  await expect(dialog).toContainText("Rewrite unavailable");
+  await expect(dialog).toContainText("1982");
+  await expect(dialog).not.toContainText("Short example");
+  expect(requests).toEqual(["?topic=flu", "?topic=hbv"]);
+});
 test("atlas, full screen, WebGL and evidence links", async ({ page }) => {
   const click = async (name: string) =>
     page.getByRole("button", { name, exact: true }).click();

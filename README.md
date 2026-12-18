@@ -17,6 +17,12 @@ npm run demo
 
 Open [the workspace](http://127.0.0.1:3001). After the first build, restart with `npm start -- -H 127.0.0.1 -p 3001`. For development, run `npm run dev` and follow the printed URL. All images, fonts and application logic are local. External references require internet access.
 
+## Optional plain-language history
+
+On the local Next.js server, choose **Public health history → Simplify history** to ask [GPT-4o mini](https://developers.openai.com/api/docs/models/gpt-4o-mini) to rewrite one US vaccination history paragraph. Set `OPENAI_API_KEY` or `api_key` in the ignored `.env.local` file and restart the server. Keep the key server-side. This opt-in action can incur API charges.
+
+The browser posts a topic ID without a request body to a loopback-only endpoint. The server sends fixed instructions and the corresponding bundled paragraph to the OpenAI Responses API with `store: false`. Uploads, counts, search terms, session reports and chart settings are excluded. A successful rewrite is reused in memory for that server process. Generated text can contain mistakes. **Show original** restores the cited text, which is also used in all exports. Missing keys, failed requests and changed dates leave the original visible. The offline ZIP omits this control and route.
+
 ## SQLite and Prisma
 
 In **Evidence library → Dataset**, change the year to query SQLite. **Database details** shows the data source, the query driver, the date range, the number of weeks selected and the original CSV checksum. The download button always gives the complete source CSV.

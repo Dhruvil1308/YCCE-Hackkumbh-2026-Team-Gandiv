@@ -1,5 +1,7 @@
+import { useState } from "react";
 import {
   ArrowRight,
+  Languages,
   ArrowUpRight,
   Check,
   Box,
@@ -25,6 +27,72 @@ export function TopicSelector({ topic, choose }: Topics) {
     </div>
   );
 }
+const portable =
+  JSON.parse(process.env.PATHOSHIELD_BUILD!).target === "portable";
+
+function HistoryNote({ topic }: { topic: Topic }) {
+  const [status, setStatus] = useState<
+    "idle" | "loading" | "ready" | "fallback"
+  >("idle");
+  const [summary, setSummary] = useState("");
+  const original = topics[topic].historical;
+  async function simplify() {
+    if (status === "ready") return setStatus("idle");
+    if (summary) return setStatus("ready");
+    setStatus("loading");
+    try {
+      const response = await fetch("/api/history?topic=" + topic, {
+        method: "POST",
+        headers: { "x-pathoshield-history": "1" },
+        signal: AbortSignal.timeout(12000),
+      });
+      if (response.ok) {
+        const data = await response.json();
+        if (
+          data.source === "openai" &&
+          typeof data.summary === "string" &&
+          data.summary.trim()
+        ) {
+          setSummary(data.summary);
+          setStatus("ready");
+          return;
+        }
+      }
+    } catch {
+      // The local paragraph is always available.
+    }
+    setStatus("fallback");
+  }
+  return (
+    <>
+      <p>{status === "ready" ? summary : original}</p>
+      {!portable && (
+        <div className="history-rewrite">
+          <button
+            className="link"
+            disabled={status === "loading"}
+            onClick={simplify}
+          >
+            <Languages />
+            {status === "ready"
+              ? "Show original"
+              : status === "loading"
+                ? "Simplifying…"
+                : "Simplify history"}
+          </button>
+          <small role="status">
+            {status === "ready"
+              ? "GPT-4o mini rewrite · Check the original for accuracy."
+              : status === "fallback"
+                ? "Rewrite unavailable. Showing the original."
+                : "Only the public history paragraph goes to GPT-4o mini."}
+          </small>
+        </div>
+      )}
+    </>
+  );
+}
+
 export function TopicHistory({
   topic,
   choose,
@@ -46,7 +114,7 @@ export function TopicHistory({
           </div>
         </div>
         <h3>US vaccination history</h3>
-        <p>{info.historical}</p>
+        <HistoryNote key={topic} topic={topic} />
       </div>
       <div className="study-refs">
         {info.sources.map((item) => (

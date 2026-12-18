@@ -32,7 +32,8 @@ try {
   }
   // The launcher implements /api/weekly for the static export. Seed a fresh
   // SQLite file so a developer's local database cannot leak into the ZIP.
-  rmSync(join(root, "app/api/weekly"), { recursive: true });
+  // Omit all Next routes, including the optional online history rewrite.
+  rmSync(join(root, "app/api"), { recursive: true });
   const database = resolve(root, "pathoshield.db");
   execFileSync(
     process.execPath,

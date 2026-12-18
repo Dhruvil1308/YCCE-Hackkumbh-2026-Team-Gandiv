@@ -100,6 +100,25 @@
 .dialog-body .study-definition h3 + p {
   margin-top: 7px;
 }
+.history-rewrite {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 14px;
+}
+.history-rewrite button {
+  font-size: 13px;
+}
+.history-rewrite button:disabled {
+  cursor: progress;
+}
+.history-rewrite small {
+  flex: 1 1 180px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
 .study-refs {
   display: grid;
   gap: 10px;
