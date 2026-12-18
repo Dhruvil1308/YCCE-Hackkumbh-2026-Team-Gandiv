@@ -1,0 +1,238 @@
+{
+ "note": "Development-holdout results measured offline by the fitting pipelines. They describe the model on historical data, not a score for any uploaded file.",
+ "sars2": {
+  "pathogen": "sars2",
+  "split": {
+   "cutoff": "2021-11-01",
+   "train": [
+    "2019-12-01",
+    "2021-10-31"
+   ],
+   "holdout": [
+    "2021-11-01",
+    "2023-12-31"
+   ],
+   "candidates": 24187,
+   "positives": 38
+  },
+  "ranking": {
+   "auroc": 0.7504996393007447,
+   "random_auroc": 0.5136808541707076,
+   "random_auroc_sd": 0.022957277112622517,
+   "site_recall": [
+    {
+     "k": 25,
+     "ours": 0.14705882352941177,
+     "random": 0.023529411764705882
+    },
+    {
+     "k": 50,
+     "ours": 0.23529411764705882,
+     "random": 0.047058823529411764
+    },
+    {
+     "k": 100,
+     "ours": 0.35294117647058826,
+     "random": 0.09411764705882353
+    }
+   ],
+   "mutation_recall_at_100": {
+    "ours": 0.0,
+    "random": 0.010526315789473684
+   }
+  },
+  "classification": {
+   "name": "Escape calls at the pre-cutoff threshold",
+   "threshold": 3.1862362422590578,
+   "tp": 13,
+   "fp": 1786,
+   "fn": 25,
+   "tn": 22363,
+   "accuracy": 0.9251250671848513,
+   "balanced_accuracy": 0.6340738746946043,
+   "precision": 0.007226236798221234,
+   "recall": 0.34210526315789475,
+   "specificity": 0.9260424862313139,
+   "f1": 0.014153511159499185,
+   "mcc": 0.04047550718675864,
+   "flagged": 1799,
+   "majority_class_accuracy": 0.9984289080911233,
+   "derived": true
+  },
+  "ablation": [
+   {
+    "name": "Full ensemble",
+    "auroc": 0.7504996393007447
+   },
+   {
+    "name": "Antibody escape only",
+    "auroc": 0.7258789183817135
+   },
+   {
+    "name": "Language model only",
+    "auroc": 0.6314754234129778
+   },
+   {
+    "name": "Surface exposure only",
+    "auroc": 0.6788686902149157
+   }
+  ],
+  "seeds": [
+   1308,
+   2026,
+   7,
+   42,
+   99
+  ]
+ },
+ "influenza": {
+  "pathogen": "influenza",
+  "split": {
+   "boundary": "2017-10-25",
+   "train_strains": 9287,
+   "test_strains": 3996,
+   "candidates": 10754
+  },
+  "tasks": [
+   {
+    "key": "establishment",
+    "label": "Establishment",
+    "blurb": "Will a substitution be common (at least 1%) in the test period?",
+    "candidates": 10754,
+    "positives": 52,
+    "auroc": 0.9844026278337621,
+    "auroc_ci95": [
+     0.9741650329557379,
+     0.9937654985408909
+    ],
+    "average_precision": 0.6719098039343054,
+    "prevalence": 0.004835410079970244,
+    "flag_rate": 0.005,
+    "classification": {
+     "tp": 34,
+     "fp": 20,
+     "fn": 18,
+     "tn": 10682,
+     "accuracy": 0.9964664310954063,
+     "balanced_accuracy": 0.8259886721389245,
+     "precision": 0.6296296296296297,
+     "recall": 0.6538461538461539,
+     "specificity": 0.998131190431695,
+     "f1": 0.6415094339622641,
+     "mcc": 0.6398495678572385,
+     "flagged": 54,
+     "majority_class_accuracy": 0.9951645899200298
+    },
+    "random_classification": {
+     "tp": 2,
+     "fp": 52,
+     "fn": 50,
+     "tn": 10650,
+     "accuracy": 0.9905151571508276,
+     "balanced_accuracy": 0.5168013167919727,
+     "precision": 0.037037037037037035,
+     "recall": 0.038461538461538464,
+     "specificity": 0.995141095122407,
+     "f1": 0.03773584905660377,
+     "mcc": 0.03297757317222033,
+     "flagged": 54,
+     "majority_class_accuracy": 0.9951645899200298
+    }
+   },
+   {
+    "key": "emergence",
+    "label": "Emergence",
+    "blurb": "Rare in training (under 0.5%), then spreads to 1% or more.",
+    "candidates": 10667,
+    "positives": 12,
+    "auroc": 0.9565892382293133,
+    "auroc_ci95": [
+     0.9349236469576099,
+     0.975882508212107
+    ],
+    "average_precision": 0.020647342895413784,
+    "prevalence": 0.0011249648448485984,
+    "flag_rate": 0.002,
+    "classification": {
+     "tp": 1,
+     "fp": 21,
+     "fn": 11,
+     "tn": 10634,
+     "accuracy": 0.9970000937470704,
+     "balanced_accuracy": 0.5406812138276239,
+     "precision": 0.045454545454545456,
+     "recall": 0.08333333333333333,
+     "specificity": 0.9980290943219146,
+     "f1": 0.05882352941176471,
+     "mcc": 0.060118353135253565,
+     "flagged": 22,
+     "majority_class_accuracy": 0.9988750351551514
+    },
+    "random_classification": {
+     "tp": 0,
+     "fp": 22,
+     "fn": 12,
+     "tn": 10633,
+     "accuracy": 0.9968125996062623,
+     "balanced_accuracy": 0.4989676208352886,
+     "precision": 0.0,
+     "recall": 0.0,
+     "specificity": 0.9979352416705772,
+     "f1": 0.0,
+     "mcc": -0.001525641183092083,
+     "flagged": 22,
+     "majority_class_accuracy": 0.9988750351551514
+    },
+    "seen_only": {
+     "auroc": 0.7151915113871635,
+     "candidates": 978,
+     "positives": 12
+    }
+   }
+  ],
+  "regression": {
+   "target": "Frequency of each substitution among test-period strains",
+   "rows": [
+    {
+     "name": "Our model",
+     "n": 10754,
+     "rmse": 0.010705363019420853,
+     "mae": 0.0006446931039302996,
+     "r2": 0.39640510662377915,
+     "pearson": 0.633915376650585
+    },
+    {
+     "name": "Recent-frequency rule",
+     "n": 10754,
+     "rmse": 0.007569870772434018,
+     "mae": 0.0004627900149598774,
+     "r2": 0.6981996838673117,
+     "pearson": 0.8421681469605162
+    },
+    {
+     "name": "Training-frequency persistence",
+     "n": 10754,
+     "rmse": 0.010234106092688022,
+     "mae": 0.0005078076407206045,
+     "r2": 0.44837671682689717,
+     "pearson": 0.6703519557474975
+    },
+    {
+     "name": "Always predict zero",
+     "n": 10754,
+     "rmse": 0.013793415894296664,
+     "mae": 0.0006228424720984608,
+     "r2": -0.0020431450449143185,
+     "pearson": null
+    }
+   ]
+  },
+  "seeds": [
+   1308,
+   2026,
+   7,
+   42,
+   99
+  ]
+ }
+}

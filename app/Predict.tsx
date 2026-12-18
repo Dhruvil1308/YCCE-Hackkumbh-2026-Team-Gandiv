@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Performance from "./Performance";
 import {
   Activity,
   AlertTriangle,
@@ -655,6 +656,7 @@ export default function Predict() {
           </section>
         </>
       )}
+      {result && <Performance pathogen={result.pathogen} />}
     </div>
   );
 }
