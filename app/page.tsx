@@ -13,12 +13,15 @@ import {
   ShieldCheck,
   Search,
   ArrowUpRight,
+  Activity,
   Layers,
   LockKeyhole,
 } from "lucide-react";
 import { organs, organKeys, type Organ, timeline } from "../lib/evidence";
 import { Icon, Dialog, enter, Evidence } from "./common";
 import Atlas from "./Atlas";
+import { defaults } from "../lib/workspace";
+import Simulation from "./Simulation";
 
 const tabs = [
   { text: "Workspace", icon: LayoutGrid },
@@ -147,6 +150,8 @@ export default function Home() {
   const [tab, go] = useState(0);
   const [organ, setOrgan] = useState<Organ>("lungs");
   const [modal, setModal] = useState<Modal | null>(null);
+  const [day, change] = useState(7);
+  const [settings, update] = useState(defaults);
   const details = useRef<HTMLDivElement>(null);
   const data = organs[organ];
   useEffect(() => {
@@ -259,30 +264,12 @@ export default function Home() {
                 <p>{data.summary}</p>
               </div>
             </section>
-            <section className="card">
-              <h2>
-                <BookOpen /> Research context
-              </h2>
-              <p style={{ marginBlock: 20 }}>{data.detail}</p>
-              {data.sources.map((s) => (
-                <a
-                  className="source"
-                  key={s.url}
-                  href={s.url}
-                  style={{ marginBottom: 12 }}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <div>
-                    <small>
-                      {s.publisher} · {s.year}
-                    </small>
-                    {s.title}
-                  </div>
-                  <ArrowUpRight />
-                </a>
-              ))}
-            </section>
+            <Simulation
+              settings={settings}
+              update={update}
+              day={day}
+              change={change}
+            />
           </div>
         ) : (
           <Library
@@ -334,6 +321,14 @@ export default function Home() {
                 Select a label to view historical COVID-19 observations. In 3D,
                 drag to rotate the schematic, then click an organ or use the
                 menu. The artwork is illustrative.
+              </p>
+              <h3>
+                <Activity />
+                Explore timing
+              </h3>
+              <p>
+                Press play or scrub the timeline. Use the sliders button to
+                adjust the timing of the two fictional signals.
               </p>
               <h3>
                 <LockKeyhole />

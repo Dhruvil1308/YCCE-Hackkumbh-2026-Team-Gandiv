@@ -39,3 +39,14 @@ test("atlas, full screen, WebGL and evidence links", async ({ page }) => {
   await expect(page.getByRole("link")).toHaveCount(1);
   await expect(page.getByRole("link")).toContainText("11 May 2021");
 });
+test("timeline settings, scrub and playback", async ({ page }) => {
+  await page.getByLabel("Simulation settings").click();
+  await page.getByRole("dialog").getByRole("slider").last().press("End");
+  await page.getByRole("button", { name: "Done" }).click();
+  await page.getByLabel("Simulation day").press("Home");
+  await page.getByLabel("Play simulation").click();
+  await expect(page.locator(".counter")).not.toContainText("Day 0 ");
+  await page.getByLabel("Pause").click();
+  await page.getByLabel("Simulation day").press("End");
+  await expect(page.locator(".counter")).toContainText("Day 28");
+});
