@@ -10,12 +10,15 @@ import {
 import { organKeys, organs, type Organ } from "../lib/evidence";
 import { compareEvidence, downloadBrief } from "../lib/brief";
 import { Icon } from "./common";
+import type { Pair } from "./Library";
 
-export default function EvidenceComparison({ first }: { first: Organ }) {
-  const [pair, setPair] = useState<[Organ, Organ]>([
-    first,
-    first === "lungs" ? "brain" : "lungs",
-  ]);
+export default function EvidenceComparison({
+  pair,
+  setPair,
+}: {
+  pair: Pair;
+  setPair: (pair: Pair) => void;
+}) {
   const [busy, loading] = useState(false);
   const [error, failed] = useState(false);
   const brief = compareEvidence(...pair);

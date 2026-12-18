@@ -16,8 +16,7 @@ import {
   Check,
   Dna,
   ShieldCheck,
-  Search,
-  ArrowUpRight,
+  GitCompareArrows,
   FileJson,
   FileDown,
   Trash2,
@@ -28,7 +27,7 @@ import {
   Sun,
   Moon,
 } from "lucide-react";
-import { organs, organKeys, type Organ, timeline } from "../lib/evidence";
+import { organs, type Organ } from "../lib/evidence";
 import {
   defaults,
   type Check as FileCheck,
@@ -39,7 +38,7 @@ import { Icon, Dialog, enter, Evidence } from "./common";
 import Atlas from "./Atlas";
 import Simulation from "./Simulation";
 import Upload from "./Upload";
-import EvidenceComparison from "./EvidenceComparison";
+import Library, { isPanel, pairFor, type Pair, type Panel } from "./Library";
 import DemoCheck from "./DemoCheck";
 
 const tabs = [
@@ -83,120 +82,6 @@ function ThemeSwitch() {
       <Sun />
       <Moon />
     </button>
-  );
-}
-function Library({
-  selected,
-  open,
-  explore,
-}: {
-  selected: Organ;
-  open: (key: Organ) => void;
-  explore: (key: Organ) => void;
-}) {
-  const [term, search] = useState("");
-  const [panel, show] = useState("Organ evidence");
-  const history = panel === "Variant timeline";
-  const comparing = panel === "Compare";
-  const match = (v: string) =>
-    v.toLowerCase().includes(term.trim().toLowerCase());
-  const list = organKeys.filter((k) =>
-    match(
-      [
-        organs[k].name,
-        organs[k].system,
-        organs[k].summary,
-        ...organs[k].sources.map((v) => v.title + " " + v.publisher),
-      ].join(" "),
-    ),
-  );
-  const events = timeline.filter((t) => match(t.slice(0, 3).join(" ")));
-  return (
-    <section className="card library">
-      <div className="row tools">
-        <div className="seg">
-          {["Organ evidence", "Variant timeline", "Compare"].map((name) => (
-            <button
-              key={name}
-              aria-pressed={panel === name}
-              onClick={() => {
-                show(name);
-                search("");
-              }}
-            >
-              {name}
-            </button>
-          ))}
-        </div>
-        {!comparing && (
-          <label className="finder">
-            <Search />
-            <input
-              placeholder={
-                history ? "Find a variant" : "Search organs or sources"
-              }
-              type="search"
-              aria-label="Search library"
-              value={term}
-              onChange={(e) => search(e.target.value)}
-            />
-          </label>
-        )}
-      </div>
-      {comparing ? (
-        <EvidenceComparison first={selected} />
-      ) : history ? (
-        <>
-          <p>
-            Historical WHO designations of selected SARS-CoV-2 variants of
-            concern. Dates refer to classification, not first detection.
-          </p>
-          {events.map(([name, code, date, url]) => (
-            <a
-              className="source"
-              target="_blank"
-              rel="noreferrer"
-              href={url}
-              key={name}
-            >
-              <Virus />
-              <div>
-                <small>{date}</small>
-                <strong>{name}</strong> · {code}
-              </div>
-              <span>WHO</span>
-              <ArrowUpRight />
-            </a>
-          ))}
-        </>
-      ) : (
-        list.map((k) => (
-          <article className="library-row" key={k}>
-            <Icon organ={k} />
-            <div>
-              <h3>{organs[k].name}</h3>
-              <p>{organs[k].summary}</p>
-            </div>
-            <div className="group">
-              <button className="btn" onClick={() => open(k)}>
-                Evidence
-              </button>
-              <button className="link" onClick={() => explore(k)}>
-                Explore <ArrowRight />
-              </button>
-            </div>
-          </article>
-        ))
-      )}
-      {!comparing && !(history ? events : list).length && (
-        <div className="empty">
-          No matches.{" "}
-          <button className="link" onClick={() => search("")}>
-            Clear search
-          </button>
-        </div>
-      )}
-    </section>
   );
 }
 function Export({ data, onSave }: { data: Snapshot; onSave: () => void }) {
@@ -270,7 +155,14 @@ function Export({ data, onSave }: { data: Snapshot; onSave: () => void }) {
   );
 }
 export default function Home() {
-  const [tab, go] = useState(0);
+  const [route, setRoute] = useState<Panel | "workspace" | "reports">(
+    "workspace",
+  );
+  const tab = route === "workspace" ? 0 : route === "reports" ? 2 : 1;
+  const [lastPanel, rememberPanel] = useState<Panel>("evidence");
+  const [queries, setQueries] = useState({ evidence: "", timeline: "" });
+  const [pair, setPair] = useState<Pair | null>(null);
+  const [preview, setPreview] = useState<Organ>("lungs");
   const [organ, setOrgan] = useState<Organ>("lungs");
   const [modal, setModal] = useState<Modal | null>(null);
   const [day, change] = useState(7);
@@ -303,9 +195,39 @@ export default function Home() {
     );
     setModal("export");
   }
-  function navigate(n: number) {
-    go(n);
+  useEffect(() => {
+    // Keep only public section names in the URL. Search and file details stay in memory.
+    function syncRoute() {
+      const hash = window.location.hash.slice(1);
+      if (isPanel(hash)) rememberPanel(hash);
+      setRoute(isPanel(hash) || hash === "reports" ? hash : "workspace");
+    }
+    syncRoute();
+    window.addEventListener("hashchange", syncRoute);
+    return () => window.removeEventListener("hashchange", syncRoute);
+  }, []);
+  useEffect(() => {
+    document.title =
+      (tab === 0 ? "Research workspace" : tabs[tab].text) + " · PathoShield AI";
+  }, [tab]);
+  useEffect(() => {
+    setModal(null);
+    notify("");
+  }, [route]);
+  function navigate(next: number | Panel) {
+    const target =
+      typeof next === "number"
+        ? (["workspace", lastPanel, "reports"] as const)[next]
+        : next;
+    // Render the new search field before the asynchronous hashchange event.
+    if (isPanel(target)) rememberPanel(target);
+    setRoute(target);
+    window.location.hash = target;
     window.scrollTo(0, 0);
+  }
+  function viewSources(key: Organ) {
+    setPreview(key);
+    setModal("evidence");
   }
   return (
     <>
@@ -386,7 +308,11 @@ export default function Home() {
               <p>Downloads from this session. Reloading clears the list.</p>
             )}
           </div>
-          <div className="group actions">
+          <div
+            className={
+              tab === 1 ? "group actions return-link" : "group actions"
+            }
+          >
             {tab === 0 ? (
               <button className="btn" onClick={() => setModal("upload")}>
                 {check ? (
@@ -424,7 +350,7 @@ export default function Home() {
                   <Layers />
                   Organ insights
                 </h2>
-                <button className="link" onClick={() => setModal("evidence")}>
+                <button className="link" onClick={() => viewSources(organ)}>
                   View evidence
                   <ArrowRight />
                 </button>
@@ -451,13 +377,17 @@ export default function Home() {
               change={change}
             />
           </div>
-        ) : tab === 1 ? (
+        ) : isPanel(route) ? (
           <Library
-            selected={organ}
-            open={(key) => {
-              setOrgan(key);
-              setModal("evidence");
-            }}
+            panel={route}
+            show={navigate}
+            term={route === "compare" ? "" : queries[route]}
+            search={(term) =>
+              setQueries((previous) => ({ ...previous, [route]: term }))
+            }
+            pair={pair ?? pairFor(organ)}
+            setPair={setPair}
+            open={viewSources}
             explore={(key) => {
               setOrgan(key);
               navigate(0);
@@ -585,12 +515,21 @@ export default function Home() {
           )}
           {modal === "evidence" && (
             <>
-              <Evidence organ={organ} />
+              <Evidence organ={preview} />
               <div className="notice">
                 <ShieldCheck />
                 Historical observations apply to study populations. They cannot
                 establish tissue targeting from a file.
               </div>
+              <button
+                className="btn primary wide"
+                onClick={() => {
+                  setPair(pairFor(preview));
+                  navigate("compare");
+                }}
+              >
+                <GitCompareArrows /> Compare organs
+              </button>
             </>
           )}
           {modal === "export" && snapshot && (

@@ -1,0 +1,230 @@
+.library .finder {
+  background: var(--surface);
+  min-height: 42px;
+}
+.library .finder:focus-within {
+  border-color: var(--purple);
+  box-shadow: 0 0 0 3px var(--tint);
+}
+.finder input:focus-visible {
+  outline: none;
+}
+.library .seg button {
+  min-height: 34px;
+}
+.library .result-count {
+  margin: -6px 0 16px;
+  font-weight: 550;
+}
+.collection {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap);
+}
+.collection .card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.collection article:focus-within,
+.collection article:hover {
+  border-color: color-mix(in srgb, var(--purple) 60%, var(--border));
+}
+.collection .organ-icon,
+.comparison-icon {
+  width: 60px;
+  aspect-ratio: 1;
+  border-radius: 15px;
+}
+.collection h2 {
+  margin-bottom: 2px;
+  font-size: 19px;
+}
+.collection .row {
+  margin-top: auto;
+  padding-top: 15px;
+  border-top: 1px solid var(--border);
+}
+.collection .btn {
+  height: 38px;
+  font-size: 13px;
+  padding-inline: 14px;
+}
+.collection .btn:not(.primary) svg {
+  color: var(--purple);
+}
+.collection .link {
+  min-height: 38px;
+}
+.comparison-icon {
+  display: grid;
+  place-items: center;
+  background: var(--tint);
+  color: var(--purple);
+}
+.comparison-icon svg {
+  width: 28px;
+  height: 28px;
+}
+.collection .compare-invite {
+  background:
+    radial-gradient(ellipse at top right, var(--tint), transparent 83%),
+    var(--surface);
+}
+.timeline h2 {
+  margin-bottom: 8px;
+}
+.timeline ol {
+  list-style: none;
+  padding: 0;
+  margin: 20px 0 0;
+}
+.timeline li {
+  position: relative;
+  padding: 5px 0 5px 27px;
+}
+.timeline li:before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 7px;
+  width: 2px;
+  background: var(--border);
+}
+.timeline li:first-child:before {
+  top: 50%;
+}
+.timeline li:last-child:before {
+  bottom: 50%;
+}
+.timeline li:after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 50%;
+  translate: 0 -50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--purple);
+  box-shadow: 0 0 0 4px var(--tint);
+}
+.timeline a {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(160px, 20%) 1fr auto;
+  padding: 18px 22px;
+  column-gap: 10px;
+  border-radius: 12px;
+  background: var(--soft);
+  border: 1px solid var(--border);
+  color: var(--ink);
+}
+.timeline a:hover,
+.timeline a:focus-visible {
+  border-color: var(--purple);
+}
+.event-date {
+  color: var(--copy);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.event-name {
+  color: var(--muted);
+  font-size: 13px;
+}
+.event-name strong {
+  font-weight: 610;
+  font-size: 16px;
+  color: var(--ink);
+  margin-right: 9px;
+}
+.event-source {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 580;
+  font-size: 13px;
+  color: var(--purple);
+}
+.event-source svg {
+  width: 16px;
+}
+@media (max-width: 1030px) {
+  .collection {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .return-link {
+    display: none;
+  }
+  .library .seg {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .library .seg button {
+    flex: auto;
+  }
+  .library .finder {
+    min-height: 44px;
+  }
+  .library .finder input {
+    min-width: 0;
+    font-size: 16px;
+  }
+  .library .tools {
+    margin-bottom: var(--gap);
+  }
+  .collection .organ-icon,
+  .comparison-icon {
+    width: 50px;
+  }
+  .collection .card {
+    gap: 12px;
+  }
+  .collection .row {
+    padding-top: 12px;
+  }
+  .collection .link {
+    font-size: 13px;
+  }
+  .timeline a {
+    grid-template-columns: 1fr auto;
+    padding: 12px;
+    gap: 4px;
+  }
+  .event-date {
+    font-size: 12px;
+  }
+  .event-name {
+    grid-column: 1;
+    font-size: 12px;
+  }
+  .event-name strong {
+    font-size: 14px;
+    margin-right: 4px;
+  }
+  .event-source {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    font-size: 12px;
+  }
+  .timeline li {
+    padding-left: 22px;
+  }
+}
+@media (max-width: 640px) {
+  .collection {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .collection .card {
+    transition: none;
+  }
+}

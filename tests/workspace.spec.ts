@@ -320,3 +320,51 @@ test("presentation themes, organ focus and touch-friendly signal readings", asyn
   await expect(values.first()).not.toHaveText(original[0]);
   await expect(values.last()).not.toHaveText(original[1]);
 });
+
+test("library remembers searches and comparisons without replacing the workspace", async ({
+  page,
+}) => {
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await click("Liver");
+  await click("Evidence library");
+  await page.getByRole("searchbox").fill("brain");
+  await expect(page.getByRole("status")).toHaveText("1 result");
+  await page
+    .getByRole("article", { name: "Brain" })
+    .getByRole("button", { name: /source/ })
+    .click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Compare organs" })
+    .click();
+  await expect(page.getByLabel("First organ")).toHaveValue("brain");
+  await page.getByLabel("Second organ").selectOption("gut");
+  await page.goBack();
+  await expect(page.getByRole("searchbox")).toHaveValue("brain");
+  await page.goForward();
+  await expect(page.getByLabel("Second organ")).toHaveValue("gut");
+  await page.locator("nav").getByText("Workspace").click();
+  await expect(
+    page.getByRole("button", { name: "Liver", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await click("Evidence library");
+  await expect(page.getByLabel("Second organ")).toHaveValue("gut");
+  await click("Variant timeline");
+  await page.getByRole("searchbox").fill("Alpha");
+  await expect(page.getByRole("link")).toHaveCount(1);
+  await click("Organ evidence");
+  await expect(page.getByRole("searchbox")).toHaveValue("brain");
+  await expect(page).toHaveURL(/#evidence$/);
+  await page.getByRole("searchbox").fill("QUERYSAMPLE");
+  await click("Clear search");
+  for (const panel of ["Organ evidence", "Variant timeline", "Compare"]) {
+    await click(panel);
+    for (const width of [320, 390, 700, 1024]) {
+      await page.setViewportSize({ width, height: 810 });
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(width);
+    }
+  }
+});
