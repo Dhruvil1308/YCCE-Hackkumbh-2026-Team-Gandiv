@@ -1,0 +1,13 @@
+{
+ "model": "esm2_t33_650M_UR50D",
+ "mode": "wt",
+ "window": 1022,
+ "seed": 1308,
+ "reference_header": "HA_train_consensus H3N2 human, consensus of 9287 training strains collected before 2017-11-01",
+ "length": 566,
+ "alphabet": "ACDEFGHIKLMNPQRSTVWY",
+ "elapsed_seconds": 3.7,
+ "llr_min": -17.769878387451172,
+ "llr_max": 4.5637664794921875,
+ "note": "llr[i][a] = log p(aa a at site i) - log p(wildtype at site i). Site index is 0-based; spike numbering is 1-based (add 1)."
+}

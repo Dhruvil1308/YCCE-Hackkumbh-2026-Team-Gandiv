@@ -44,8 +44,8 @@ WINDOW = 1022  # leaves room for <cls> and <eos> inside ESM2's 1024 positions
 SEED = 1308
 
 
-def read_reference() -> tuple[str, str]:
-    text = (RAW / "spike_reference.fasta").read_text(encoding="utf-8")
+def read_reference(path: Path | None = None) -> tuple[str, str]:
+    text = (path or (RAW / "spike_reference.fasta")).read_text(encoding="utf-8")
     lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
     header = lines[0].lstrip(">")
     seq = "".join(ln for ln in lines[1:] if not ln.startswith(">"))
@@ -75,7 +75,20 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--mode", choices=["wt", "masked"], default="masked")
     ap.add_argument("--threads", type=int, default=0)
+    ap.add_argument(
+        "--fasta",
+        type=Path,
+        default=None,
+        help="Reference FASTA to scan. Defaults to the cached spike reference.",
+    )
+    ap.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        help="Directory for the matrix. Defaults to cache/spike.",
+    )
     args = ap.parse_args()
+    out_dir = args.out or OUT
 
     torch.manual_seed(SEED)
     np.random.seed(SEED)
@@ -83,13 +96,13 @@ def main() -> int:
         torch.set_num_threads(args.threads)
     print(f"torch threads = {torch.get_num_threads()}")
 
-    header, seq = read_reference()
+    header, seq = read_reference(args.fasta)
     L = len(seq)
     print(f"reference: {header}")
     print(f"length   : {L} aa")
 
-    OUT.mkdir(parents=True, exist_ok=True)
-    ckpt = OUT / f"_esm_{args.mode}_partial.npz"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    ckpt = out_dir / f"_esm_{args.mode}_partial.npz"
 
     import esm  # imported late so --help works without the model
 
@@ -177,7 +190,7 @@ def main() -> int:
         wt_lp = logprobs[i, AA.index(wt)]
         llr[i] = logprobs[i] - wt_lp
 
-    npz = OUT / f"esm2_{args.mode}.npz"
+    npz = out_dir / f"esm2_{args.mode}.npz"
     np.savez_compressed(
         npz,
         llr=llr,
@@ -202,13 +215,17 @@ def main() -> int:
             "Site index is 0-based; spike numbering is 1-based (add 1)."
         ),
     }
-    (OUT / f"esm2_{args.mode}.meta.json").write_text(
+    (out_dir / f"esm2_{args.mode}.meta.json").write_text(
         json.dumps(meta, indent=1), encoding="utf-8"
     )
     if ckpt.exists():
         ckpt.unlink()
 
-    print(f"\nwrote {npz.relative_to(ROOT)}  ({npz.stat().st_size:,} bytes)")
+    try:
+        shown = npz.resolve().relative_to(ROOT)
+    except ValueError:
+        shown = npz
+    print(f"\nwrote {shown}  ({npz.stat().st_size:,} bytes)")
     print(f"elapsed {(time.time()-t0)/60:.1f} min")
     return 0
 
