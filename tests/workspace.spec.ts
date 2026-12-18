@@ -463,3 +463,44 @@ test("local WHO dataset filters reports and downloads the original extract", asy
     await readFile("dataset/india-weekly.csv"),
   );
 });
+
+test("database API serves the seeded weeks and rejects invalid filters", async ({
+  page,
+  request,
+}) => {
+  const source = await readFile("dataset/india-weekly.csv", "utf8");
+  const all = source
+    .trim()
+    .split("\n")
+    .slice(1)
+    .map((line) => {
+      const [date, , , , cases, , deaths] = line.split(",");
+      return { date, cases: Number(cases), deaths: Number(deaths) };
+    });
+  for (const year of ["", "2020", "2021", "2022", "2023"]) {
+    const response = await request.get(
+      "/api/weekly" + (year ? "?year=" + year : ""),
+    );
+    expect(response.status()).toBe(200);
+    const data = await response.json();
+    expect(data.driver).toBe(process.env.LOCAL_ONLY ? "Node SQLite" : "Prisma");
+    expect(data.weeks).toEqual(all.filter((w) => w.date.startsWith(year)));
+  }
+  for (const bad of [
+    "year=bogus",
+    "year=2019",
+    "year=2021&year=2022",
+    "foo=2020",
+  ]) {
+    expect((await request.get("/api/weekly?" + bad)).status()).toBe(400);
+  }
+  expect((await request.get("/pathoshield.db")).status()).toBe(404);
+  await page.goto("/#dataset");
+  await page.getByLabel("Reporting year").selectOption("2021");
+  await expect(page.locator(".weekly-stats strong").first()).toHaveText("52");
+  await page.getByRole("button", { name: "Database details" }).click();
+  const details = page.getByRole("dialog");
+  await expect(details).toContainText("209 total · 52 shown");
+  await expect(details).toContainText("Prisma ORM");
+  await expect(details.locator("code")).toHaveText(/^[a-f0-9]{64}$/);
+});

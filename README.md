@@ -17,6 +17,24 @@ npm run demo
 
 Open [the workspace](http://127.0.0.1:3001). After the first build, restart with `npm start -- -H 127.0.0.1 -p 3001`. For development, run `npm run dev` and follow the printed URL. All images, fonts and application logic are local. External references require internet access.
 
+## SQLite and Prisma
+
+In **Evidence library → Dataset**, change the year to query SQLite. **Database details** shows the data source, the query driver, the date range, the number of weeks selected and the original CSV checksum. The download button always gives the complete source CSV.
+
+| Component | Role |
+|---|---|
+| `prisma/schema.prisma` | Defines a Dataset and its WeeklyReport rows, unique by dataset and reporting date |
+| `prisma/migrations/` | Versioned SQL for creating tables and constraints |
+| `prisma/pathoshield.db` | Local SQLite file generated from the committed [WHO data](dataset/README.md) |
+| `prisma/import.ts` | Checks dates, missing values and cumulative totals before importing all rows in one transaction |
+| `app/api/weekly/route.ts` | Reads the data through Prisma Client with a read-only SQLite adapter |
+
+The development and production builds run database setup automatically. After `npm ci`, use `npm run db:setup` to apply migrations and reimport the managed WHO snapshot separately. Repeating setup replaces the rows of that snapshot without duplicating them. Use `npm run db:studio` to inspect the tables locally. The generated client and database are ignored by Git.
+
+The Next.js app serves [all weeks](http://127.0.0.1:3001/api/weekly) or [one year](http://127.0.0.1:3001/api/weekly?year=2021). Requests can specify a single reporting year from 2020 through 2023. The API accepts no uploads or edits. FASTA contents, search text and report history stay outside the database.
+
+The ZIP build creates a separate database with Prisma using only the public CSV and committed migrations. The portable launcher checks its checksum, then runs the same year queries with Node’s built-in read-only SQLite driver. Keep `pathoshield.db` and `weekly.ts` next to `start.mjs`. No Prisma installation is needed on the stage laptop.
+
 ## Portable stage demo
 
 Run `npm run portable` after installation to create `release/PathoShield-demo.zip`. Copy the ZIP to the stage laptop, extract it, and run `node start.mjs --open` inside the extracted folder. The launcher opens the local address in your browser and prints it in the terminal. It chooses a free port if 3001 is busy. Use `node start.mjs 3200` to request a fixed port, or `node start.mjs --check` to verify the archive contents without starting the server. Stop the server with Ctrl+C.

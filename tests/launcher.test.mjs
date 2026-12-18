@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   mkdtempSync,
+  readFileSync,
   mkdirSync,
   writeFileSync,
   copyFileSync,
@@ -13,11 +14,18 @@ import { createHash } from "node:crypto";
 import { createServer } from "node:net";
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
-function demo(t) {
+import { csv, makeDatabase } from "./database-fixture.mjs";
+async function demo(t) {
   const cwd = mkdtempSync(join(tmpdir(), "demo tests "));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   mkdirSync(join(cwd, "site"));
   copyFileSync("scripts/serve-demo.mjs", join(cwd, "start.mjs"));
+  copyFileSync("lib/weekly.ts", join(cwd, "weekly.ts"));
+  const path = join(cwd, "pathoshield.db");
+  await makeDatabase(path);
+  const databaseHash = createHash("sha256")
+    .update(readFileSync(path))
+    .digest("hex");
   const manifest = {};
   for (const name of [
     "index.html",
@@ -27,14 +35,18 @@ function demo(t) {
     "india-weekly.csv",
     "organ-icons.png",
   ]) {
-    writeFileSync(join(cwd, "site", name), name);
-    manifest[name] = createHash("sha256").update(name).digest("hex");
+    const content = name === "india-weekly.csv" ? csv : name;
+    writeFileSync(join(cwd, "site", name), content);
+    manifest[name] = createHash("sha256").update(content).digest("hex");
   }
-  writeFileSync(join(cwd, "manifest.json"), JSON.stringify(manifest));
+  writeFileSync(
+    join(cwd, "manifest.json"),
+    JSON.stringify({ site: manifest, databaseHash }),
+  );
   return cwd;
 }
-test("launcher checks assets and reports corrupt files without opening a port", (t) => {
-  const cwd = demo(t);
+test("launcher checks assets and reports corrupt files without opening a port", async (t) => {
+  const cwd = await demo(t);
   const run = (arg) =>
     spawnSync(process.execPath, ["start.mjs", arg], {
       cwd,
@@ -43,6 +55,8 @@ test("launcher checks assets and reports corrupt files without opening a port", 
     });
   assert.match(run("--check").stdout, /6 site files verified/);
   assert.match(run("65536").stderr, /Usage/);
+  writeFileSync(join(cwd, "pathoshield.db"), "changed");
+  assert.match(run("--check").stderr, /checksum mismatch for pathoshield.db/);
   writeFileSync(join(cwd, "site", "atlas.png"), "changed");
   const result = run("--check");
   assert.equal(result.status, 1);
@@ -52,7 +66,7 @@ test(
   "busy default port falls back to a free loopback port",
   { timeout: 10000 },
   async (t) => {
-    const cwd = demo(t);
+    const cwd = await demo(t);
     const blocker = createServer();
     try {
       blocker.listen(3001, "127.0.0.1");

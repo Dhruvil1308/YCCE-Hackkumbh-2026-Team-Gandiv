@@ -1,4 +1,8 @@
 // The portable bundle needs only Node. Bind to loopback and serve known files.
+// The packager places lib/weekly.ts next to this file in the ZIP.
+import { reportingYear, snapshotId } from "./weekly.ts";
+import { DatabaseSync } from "node:sqlite";
+import { fileURLToPath } from "node:url";
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
@@ -28,8 +32,9 @@ if (
   process.exit(1);
 }
 const files = new Map();
+let dataset, weeklyQuery;
 try {
-  const manifest = JSON.parse(
+  const { site: manifest, databaseHash } = JSON.parse(
     readFileSync(new URL("./manifest.json", import.meta.url), "utf8"),
   );
   for (const required of [
@@ -54,6 +59,34 @@ try {
       throw Error("File checksum mismatch for " + path);
     files.set("/" + path, bytes);
   }
+  // Keep the database outside the directory served by HTTP. Node's SQLite
+  // driver avoids packaging platform-specific native modules in the ZIP.
+  const path = fileURLToPath(new URL("./pathoshield.db", import.meta.url));
+  if (
+    createHash("sha256").update(readFileSync(path)).digest("hex") !==
+    databaseHash
+  )
+    throw Error("File checksum mismatch for pathoshield.db");
+  const db = new DatabaseSync(path, { readOnly: true });
+  dataset = db
+    .prepare(
+      "SELECT id, country, countryCode, region, firstDate, lastDate, weekCount, sha256 FROM Dataset WHERE id = ?",
+    )
+    .get(snapshotId);
+  const csvHash = createHash("sha256")
+    .update(files.get("/india-weekly.csv"))
+    .digest("hex");
+  weeklyQuery = db.prepare(
+    "SELECT date, cases, deaths FROM WeeklyReport WHERE datasetId = ? AND date BETWEEN ? AND ? ORDER BY date",
+  );
+  if (
+    !dataset ||
+    dataset.sha256 !== csvHash ||
+    !dataset.weekCount ||
+    weeklyQuery.all(snapshotId, dataset.firstDate, dataset.lastDate).length !==
+      dataset.weekCount
+  )
+    throw Error("Database does not match the WHO extract");
 } catch (error) {
   console.error(
     "Demo check failed. " +
@@ -64,13 +97,36 @@ try {
 }
 if (args.includes("--check")) {
   console.log(
-    `Node ${process.version} · ${files.size} site files verified. No server started.`,
+    `Node ${process.version} · ${files.size} site files verified. SQLite verified. No server started.`,
   );
   process.exit(0);
 }
 const server = createServer((request, response) => {
   const path = request.url.split("?")[0];
   const key = path === "/" ? "/index.html" : path;
+  if (key === "/api/weekly" && ["GET", "HEAD"].includes(request.method)) {
+    const year = reportingYear(
+      new URLSearchParams(request.url.slice(path.length)),
+    );
+    const send = (status, body) => {
+      response.writeHead(status, {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store",
+      });
+      response.end(JSON.stringify(body));
+    };
+    if (year === null) return send(400, { error: "Invalid reporting year" });
+    try {
+      const weeks = weeklyQuery.all(
+        snapshotId,
+        year ? year + "-01-01" : dataset.firstDate,
+        year ? year + "-12-31" : dataset.lastDate,
+      );
+      return send(200, { driver: "Node SQLite", ...dataset, weeks });
+    } catch {
+      return send(503, { error: "Weekly data unavailable" });
+    }
+  }
   const data = files.get(key);
   if (!data || !["GET", "HEAD"].includes(request.method)) {
     response.writeHead(404).end();

@@ -16,3 +16,6 @@ playwright-report/
 *.frn
 .DS_Store
 release/
+generated/prisma/
+prisma/*.db
+prisma/*.db-*

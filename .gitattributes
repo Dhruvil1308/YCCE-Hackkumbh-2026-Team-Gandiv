@@ -1,0 +1,2 @@
+# Keep the WHO snapshot's checksum stable across operating systems.
+dataset/*.csv text eol=lf

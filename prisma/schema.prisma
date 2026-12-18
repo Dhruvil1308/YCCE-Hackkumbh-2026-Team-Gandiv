@@ -1,0 +1,36 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "ts"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// Public reporting data only. The SHA-256 digest identifies the source CSV.
+model Dataset {
+  id          String         @id
+  sha256      String
+  countryCode String
+  country     String
+  region      String
+  firstDate   String
+  lastDate    String
+  weekCount   Int
+  weeks       WeeklyReport[]
+}
+
+model WeeklyReport {
+  datasetId        String
+  dataset          Dataset @relation(fields: [datasetId], references: [id], onDelete: Cascade)
+  // YYYY-MM-DD preserves WHO reporting dates without timezone conversion.
+  date             String
+  cases            Int
+  deaths           Int
+  cumulativeCases  Int
+  cumulativeDeaths Int
+
+  @@id([datasetId, date])
+}

@@ -14,11 +14,19 @@
     "demo": "npm run build && npm run start -- -H 127.0.0.1 -p 3001",
     "portable": "node scripts/package-demo.mjs",
     "test:portable": "node scripts/check-demo.mjs",
-    "verify:demo": "node scripts/verify-demo.mjs"
+    "verify:demo": "node scripts/verify-demo.mjs",
+    "postinstall": "prisma generate",
+    "db:setup": "node prisma/prepare.ts && prisma migrate deploy && prisma db seed",
+    "db:studio": "prisma studio",
+    "predev": "npm run db:setup",
+    "prebuild": "npm run db:setup"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.2",
+    "@prisma/adapter-better-sqlite3": "7.10.1",
+    "@prisma/client": "7.10.1",
     "animejs": "^5.1.0",
+    "better-sqlite3": "12.11.1",
     "jspdf": "^4.2.1",
     "lucide-react": "^1.94.0",
     "next": "^16.5.3",
@@ -34,6 +42,7 @@
     "@types/three": "^0.187.0",
     "fflate": "^0.8.4",
     "prettier": "^3.10.3",
+    "prisma": "7.10.1",
     "typescript": "^7.1.2"
   },
   "engines": {

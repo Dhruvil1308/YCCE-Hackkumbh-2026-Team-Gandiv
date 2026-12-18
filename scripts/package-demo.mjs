@@ -10,7 +10,7 @@ import {
 } from "node:fs";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { join, sep } from "node:path";
+import { join, sep, resolve } from "node:path";
 import { zipSync } from "fflate";
 
 // Build in a fresh directory to avoid stale exports and preserve the normal Next server build.
@@ -29,6 +29,18 @@ try {
   ]) {
     cpSync(path, join(root, path), { recursive: true });
   }
+  // The launcher implements /api/weekly for the static export. Seed a fresh
+  // SQLite file so a developer's local database cannot leak into the ZIP.
+  rmSync(join(root, "app/api/weekly"), { recursive: true });
+  const database = resolve(root, "pathoshield.db");
+  execFileSync(
+    process.execPath,
+    [process.env.npm_execpath, "run", "db:setup"],
+    {
+      stdio: "inherit",
+      env: { ...process.env, PATHOSHIELD_DB: database },
+    },
+  );
   writeFileSync(
     join(root, "next.config.mjs"),
     `import config from '../../next.config.mjs';
@@ -66,7 +78,14 @@ try {
   ]) {
     if (!manifest[required]) throw Error("Missing asset " + required);
   }
-  files["manifest.json"] = Buffer.from(JSON.stringify(manifest, null, 2));
+  files["pathoshield.db"] = readFileSync(database);
+  files["weekly.ts"] = readFileSync("lib/weekly.ts");
+  const databaseHash = createHash("sha256")
+    .update(files["pathoshield.db"])
+    .digest("hex");
+  files["manifest.json"] = Buffer.from(
+    JSON.stringify({ site: manifest, databaseHash }, null, 2),
+  );
   files["start.mjs"] = readFileSync("scripts/serve-demo.mjs");
   files["START-HERE.txt"] = Buffer.from(`PathoShield AI / Team Gandiv
 Extract the complete ZIP. Use Node.js 24 and a modern browser.
@@ -75,6 +94,7 @@ If the browser does not appear, open the local URL printed in your terminal.
 The launcher tries port 3001 first and selects a free port if needed.
 Use node start.mjs 3200 for a fixed port. Press Ctrl+C to stop the server.
 Run node start.mjs --check to verify the site files without launching the server.
+Keep pathoshield.db and weekly.ts next to start.mjs. The local database is read-only.
 No npm install or internet required. External citations need a connection.
 Educational prototype only. Signals are fictional. FASTA checks cover file structure only.
 `);

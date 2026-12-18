@@ -1,6 +1,6 @@
 # Weekly COVID-19 reports for India
 
-[View the CSV](india-weekly.csv) or open **Evidence library → Dataset**. The app uses this local snapshot offline. It reads one row per reporting week and adds the weekly counts for the selected calendar year.
+[View the CSV](india-weekly.csv) or open **Evidence library → Dataset**. Prisma imports this snapshot into SQLite for offline use. The app queries the database when you select a year. It reads one row per reporting week and adds the weekly counts for the selected calendar year.
 
 Source — World Health Organization, [WHO COVID-19 dashboard, weekly cases and deaths](https://data.who.int/dashboards/covid19/data), accessed 18 December 2026. [Original global CSV](https://srhdpeuwpubsa.blob.core.windows.net/whdh/COVID/WHO-COVID-19-global-data.csv). © World Health Organization, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) with the additional terms on the dashboard. WHO does not endorse this project.
 

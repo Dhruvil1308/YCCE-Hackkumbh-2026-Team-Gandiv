@@ -1,70 +1,129 @@
 import { useEffect, useState } from "react";
 import { Database, Download } from "lucide-react";
 
-type Week = { date: string; cases: number; deaths: number };
+import { Dialog } from "./common";
+import { reportingYears, type WeeklyData as Snapshot } from "../lib/weekly";
+
 const format = (value: number) => value.toLocaleString("en-US");
 
-// This fixed WHO extract has eight simple fields, without quoted commas.
-function parse(text: string): Week[] {
-  const [header, ...lines] = text.trim().split(/\r?\n/);
-  if (
-    header !==
-      "Date_reported,Country_code,Country,WHO_region,New_cases,Cumulative_cases,New_deaths,Cumulative_deaths" ||
-    !lines.length
-  )
-    throw Error("Unexpected data");
-  return lines.map((line) => {
-    const [date, code, , , cases, , deaths] = line.split(",");
-    if (
-      code !== "IN" ||
-      !/^\d{4}-\d\d-\d\d$/.test(date) ||
-      !/^\d+$/.test(cases) ||
-      !/^\d+$/.test(deaths)
-    )
-      throw Error("Invalid week");
-    return { date, cases: Number(cases), deaths: Number(deaths) };
-  });
+function DatabaseDetails({
+  data,
+  close,
+}: {
+  data: Snapshot;
+  close: () => void;
+}) {
+  return (
+    <Dialog title="Database details" close={close}>
+      <div className="notice">
+        <Database />
+        The local SQLite database contains public WHO reports. Your uploads and
+        workspace reports stay in the browser.
+      </div>
+      <dl className="db-info">
+        <dt>Database</dt>
+        <dd>SQLite · read-only access</dd>
+        <dt>Query driver</dt>
+        <dd>
+          {data.driver === "Prisma"
+            ? "Prisma ORM"
+            : "Node.js SQLite (portable)"}
+        </dd>
+        <dt>Imported with</dt>
+        <dd>Prisma ORM</dd>
+        <dt>Location</dt>
+        <dd>
+          {data.country} ({data.countryCode}) · {data.region}
+        </dd>
+        <dt>Reporting dates</dt>
+        <dd>
+          {data.firstDate} to {data.lastDate}
+        </dd>
+        <dt>Weekly rows</dt>
+        <dd>
+          {data.weekCount} total · {data.weeks.length} shown
+        </dd>
+      </dl>
+      <div className="db-digest">
+        Source CSV · SHA-256<code>{data.sha256}</code>
+      </div>
+    </Dialog>
+  );
 }
+
 export default function WeeklyData() {
-  const [weeks, setWeeks] = useState<Week[]>([]);
+  const [data, setData] = useState<Snapshot | null>(null);
   const [year, choose] = useState("");
   const [metric, setMetric] = useState<"cases" | "deaths">("cases");
+  const [details, showDetails] = useState(false);
   const [error, fail] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [retry, reload] = useState(0);
+
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/india-weekly.csv", { signal: controller.signal })
+    fail(false);
+    setLoading(true);
+    fetch(year ? "/api/weekly?year=" + year : "/api/weekly", {
+      signal: controller.signal,
+    })
       .then(async (response) => {
-        if (!response.ok) throw Error("Missing file");
-        setWeeks(parse(await response.text()));
+        if (!response.ok) throw Error("Query failed");
+        const result: Snapshot = await response.json();
+        if (!result.weeks?.length) throw Error("No data");
+        if (!controller.signal.aborted) {
+          setData(result);
+          setLoading(false);
+        }
       })
       .catch(() => {
         if (!controller.signal.aborted) fail(true);
       });
     return () => controller.abort();
-  }, []);
+  }, [year, retry]);
   if (error)
     return (
-      <p role="alert">
-        Could not read the local WHO dataset. Check the demo files and reload.
-      </p>
+      <div className="card row" role="alert">
+        Could not read the local database. Check your setup or re-extract the
+        complete demo.
+        <button className="btn" onClick={() => reload((n) => n + 1)}>
+          Retry
+        </button>
+      </div>
     );
-  if (!weeks.length) return <p role="status">Loading local data…</p>;
-  const rows = weeks.filter((w) => w.date.startsWith(year));
+  if (!data) return <p role="status">Reading local SQLite data…</p>;
+  const rows = data.weeks;
   const max = Math.max(...rows.map((w) => w[metric]));
   const points = rows
     .map((w, i) =>
-      [(i * 1000) / (rows.length - 1), 180 - (175 * w[metric]) / max].join(","),
+      [
+        (i * 1000) / Math.max(1, rows.length - 1),
+        180 - (175 * w[metric]) / (max || 1),
+      ].join(","),
     )
     .join(" ");
   const total = (key: "cases" | "deaths") =>
     format(rows.reduce((n, row) => n + row[key], 0));
   return (
-    <article className="card weekly">
+    <article className="card weekly" aria-busy={loading}>
       <div className="row">
-        <h2>
-          <Database />
-          India · Weekly COVID-19 reports
-        </h2>
+        <div className="db-heading">
+          <h2>
+            <Database />
+            {data.country} · Weekly COVID-19 reports
+          </h2>
+          <button
+            className="db-label"
+            onClick={() => showDetails(true)}
+            aria-label="Database details"
+          >
+            <i /> SQLite <span>·</span>{" "}
+            {loading ? "Loading records…" : "Database details"}
+          </button>
+        </div>
+        {details && (
+          <DatabaseDetails data={data} close={() => showDetails(false)} />
+        )}
         <a
           className="btn primary"
           href="/india-weekly.csv"
@@ -92,7 +151,7 @@ export default function WeeklyData() {
           onChange={(e) => choose(e.target.value)}
         >
           <option value="">All years</option>
-          {[...new Set(weeks.map((w) => w.date.slice(0, 4)))].map((y) => (
+          {reportingYears.map((y) => (
             <option key={y}>{y}</option>
           ))}
         </select>
