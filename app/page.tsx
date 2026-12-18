@@ -92,6 +92,7 @@ export default function Home() {
   const tab = route === "workspace" ? 0 : route === "reports" ? 2 : 1;
   const [lastPanel, rememberPanel] = useState<Panel>("evidence");
   const [queries, setQueries] = useState({ evidence: "", timeline: "" });
+  const [datasetYear, setDatasetYear] = useState("");
   const [pair, setPair] = useState<Pair | null>(null);
   const [preview, setPreview] = useState<Organ>("lungs");
   const [organ, setOrgan] = useState<Organ>("lungs");
@@ -341,6 +342,8 @@ export default function Home() {
         ) : isPanel(route) ? (
           <Library
             panel={route}
+            datasetYear={datasetYear}
+            setDatasetYear={setDatasetYear}
             show={navigate}
             term={
               route === "compare" || route === "dataset" ? "" : queries[route]
@@ -376,11 +379,11 @@ export default function Home() {
         </footer>
       </main>
       {modal && (
-        <Dialog title={titles[modal]} close={close}>
+        <Dialog title={titles[modal]} close={close} large={modal === "demo"}>
           {modal === "upload" && (
             <Upload check={check} save={save} close={close} />
           )}
-          {modal === "demo" && <DemoCheck />}
+          {modal === "demo" && <DemoCheck initialYear={datasetYear} />}
           {modal === "team" && (
             <>
               <p>HackKumbh 2026 · MED-02</p>

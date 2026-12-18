@@ -9,57 +9,41 @@ import {
   Images,
   LoaderCircle,
   RefreshCw,
+  GitCommitHorizontal,
+  ShieldCheck,
   LockKeyhole,
 } from "lucide-react";
-import { snapshotId, type WeeklyData } from "../lib/weekly";
+import { reportingYears, type WeeklyData } from "../lib/weekly";
+import {
+  verifyWeeks,
+  type BuildInfo,
+  type VerificationRun,
+  type VerifiedDataset,
+} from "../lib/reproducibility";
 import { createPdf } from "../lib/report";
 import { sample, inspectFasta, defaults } from "../lib/workspace";
 
-async function verifyDatabase() {
+const build: BuildInfo = JSON.parse(process.env.PATHOSHIELD_BUILD!);
+
+async function verifyDatabase(year: string) {
   const options = {
     cache: "no-store" as const,
     signal: AbortSignal.timeout(11000),
   };
-  const [api, file] = await Promise.all([
-    fetch("/api/weekly", options),
-    fetch("/india-weekly.csv", options),
-  ]);
-  if (!api.ok || !file.ok) return false;
-  const snapshot: WeeklyData = await api.json();
-  const bytes = await file.arrayBuffer();
-  // Web Crypto is available on localhost. For plain HTTP on a LAN, still
-  // compare the displayed values row by row.
-  if (crypto.subtle) {
-    const hash = await crypto.subtle.digest("SHA-256", bytes);
-    const hex = Array.from(new Uint8Array(hash), (b) =>
-      b.toString(16).padStart(2, "0"),
-    ).join("");
-    if (hex !== snapshot.sha256) return false;
+  async function read(url: string) {
+    const response = await fetch(url, options);
+    if (!response.ok) throw Error("Could not load public data");
+    return response;
   }
-  const rows = new TextDecoder()
-    .decode(bytes)
-    .trimEnd()
-    .split(/\r?\n/)
-    .slice(1);
-  if (
-    !rows.length ||
-    snapshot.id !== snapshotId ||
-    snapshot.weekCount !== rows.length ||
-    snapshot.weeks.length !== rows.length
-  )
-    return false;
-  return rows.every((row, i) => {
-    const [date, code, country, region, cases, , deaths] = row.split(",");
-    const week = snapshot.weeks[i];
-    return (
-      code === snapshot.countryCode &&
-      country === snapshot.country &&
-      region === snapshot.region &&
-      date === week.date &&
-      cases === String(week.cases) &&
-      deaths === String(week.deaths)
-    );
-  });
+  async function query(path: string): Promise<WeeklyData> {
+    return (await read(path)).json();
+  }
+  const [all, filtered, bytes] = await Promise.all([
+    query("/api/weekly"),
+    year ? query("/api/weekly?year=" + year) : undefined,
+    read("/india-weekly.csv").then((file) => file.arrayBuffer()),
+  ]);
+  return verifyWeeks(build, year, bytes, all, filtered);
 }
 
 const checks = [
@@ -145,48 +129,156 @@ const checks = [
     },
   },
 ];
-async function verify(run: () => Promise<boolean>) {
+
+type Outcome = boolean | VerifiedDataset;
+
+async function runCheck(check: (typeof checks)[number], year: string) {
   let timer: number | undefined;
+  const start = performance.now();
+  let value: Outcome = false;
+  let failure = check.fail;
   try {
-    return await Promise.race([
-      run(),
+    value = await Promise.race([
+      check.run(year),
       new Promise<boolean>((resolve) => {
-        timer = window.setTimeout(() => resolve(false), 12000);
+        timer = window.setTimeout(() => {
+          failure = "Timed out after 12 seconds. Run again.";
+          resolve(false);
+        }, 12000);
       }),
     ]);
   } catch {
-    return false;
+    if (check.run === verifyDatabase && !crypto.subtle)
+      failure = "Open the app on localhost or HTTPS to verify SHA-256.";
   } finally {
     window.clearTimeout(timer);
   }
+  return {
+    result: {
+      name: check.name,
+      passed: Boolean(value),
+      detail: value ? check.pass : failure,
+      elapsedMs: Math.round(performance.now() - start),
+    },
+    dataset: typeof value === "object" ? value : null,
+  };
 }
-export default function DemoCheck() {
-  const [results, setResults] = useState<(boolean | undefined)[]>([]);
+
+function SourcePanel({
+  data,
+  year,
+  choose,
+  done,
+}: {
+  data: VerifiedDataset | null;
+  year: string;
+  choose: (year: string) => void;
+  done: boolean;
+}) {
+  return (
+    <aside className="run-source" aria-label="Reproducibility">
+      <h3>
+        <ShieldCheck />
+        Reproducibility
+      </h3>
+      <label className="row">
+        Report period
+        <select value={year} onChange={(e) => choose(e.target.value)}>
+          <option value="">All years</option>
+          {reportingYears.map((y) => (
+            <option key={y}>{y}</option>
+          ))}
+        </select>
+      </label>
+      <div className="run-summary">
+        <strong>WHO · India</strong>
+        {data ? (
+          <>
+            <small>
+              {data.firstDate} to {data.lastDate}
+            </small>
+            <dl>
+              <dt>Weeks</dt>
+              <dd>
+                {data.weeks} of {data.totalWeeks}
+              </dd>
+              <dt>Reported cases</dt>
+              <dd>{data.cases.toLocaleString("en-US")}</dd>
+              <dt>Reported deaths</dt>
+              <dd>{data.deaths.toLocaleString("en-US")}</dd>
+            </dl>
+          </>
+        ) : (
+          <small>
+            {done
+              ? "Totals withheld. Check the source and database."
+              : "Verifying the weekly records…"}
+          </small>
+        )}
+      </div>
+      <div className="run-version">
+        <span>App v{build.version}</span>
+        {data && <span>{data.driver}</span>}
+      </div>
+      <details>
+        <summary>
+          <GitCommitHorizontal />
+          {build.commit
+            ? build.commit.slice(0, 9) + " · " + build.tree
+            : "Revision unavailable"}
+        </summary>
+        <small>Build commit</small>
+        <code>{build.commit ?? "Unavailable"}</code>
+        <small>
+          Build CSV · {build.csvBytes.toLocaleString("en-US")} bytes · SHA-256
+        </small>
+        <code>{build.csvSha256}</code>
+        <small>Built with Node.js {build.buildNode}</small>
+      </details>
+    </aside>
+  );
+}
+
+export default function DemoCheck({ initialYear }: { initialYear: string }) {
+  const [year, setYear] = useState(initialYear);
+  const [run, setRun] = useState<VerificationRun | null>(null);
   const [iteration, recheck] = useState(0);
+
   useEffect(() => {
     let cancelled = false;
-    checks.forEach(async ({ run }, i) => {
-      const passed = await verify(run);
-      if (!cancelled)
-        setResults((old) => {
-          const next = old.slice();
-          next[i] = passed;
-          return next;
+    const start = performance.now();
+    Promise.all(checks.map((check) => runCheck(check, year))).then(
+      (outcomes) => {
+        if (cancelled) return;
+        setRun({
+          year,
+          build,
+          completedAt: new Date().toISOString(),
+          elapsedMs: Math.round(performance.now() - start),
+          checks: outcomes.map((o) => o.result),
+          dataset: outcomes.find((o) => o.dataset)?.dataset ?? null,
         });
-    });
+      },
+    );
     return () => {
       cancelled = true;
     };
-  }, [iteration]);
-  const done = checks.every((_, i) => results[i] !== undefined);
-  const count = results.filter(Boolean).length;
+  }, [iteration, year]);
+
+  function restart(next: string) {
+    setRun(null);
+    setYear(next);
+    recheck((v) => v + 1);
+  }
+
+  const count = run?.checks.filter((c) => c.passed).length ?? 0;
   return (
-    <>
+    <div className="verification">
       <div
         role="status"
         className={
           "readiness " +
-          (done ? (count === checks.length ? "ready" : "attention") : "")
+          (run ? (count === checks.length ? "ready" : "attention") : "")
         }
       >
         <b>
@@ -194,55 +286,69 @@ export default function DemoCheck() {
         </b>
         <div>
           <strong>
-            {!done
+            {!run
               ? "Checking this browser…"
               : count === checks.length
                 ? "All local checks passed"
                 : "Review the items below"}
           </strong>
-          <small>These checks cover the demo on this device.</small>
+          <small>
+            {run ? (
+              <>
+                <time dateTime={run.completedAt}>
+                  {run.completedAt.slice(0, 19).replace("T", " ")} UTC
+                </time>{" "}
+                · {run.elapsedMs} ms elapsed
+              </>
+            ) : (
+              "Running five checks in parallel"
+            )}
+          </small>
         </div>
       </div>
-      <div className="diagnostics">
-        {checks.map(({ icon: Glyph, name, pass, fail }, i) => (
-          <div key={name}>
-            <Glyph />
-            <div>
-              <strong>{name}</strong>
-              <small>
-                {results[i] === undefined
-                  ? "Checking…"
-                  : results[i]
-                    ? pass
-                    : fail}
-              </small>
-            </div>
-            {results[i] === undefined ? (
-              <LoaderCircle className="spin" />
-            ) : results[i] ? (
-              <CheckCircle2 aria-label="Passed" className="passed" />
-            ) : (
-              <CircleAlert aria-label="Needs review" className="failed" />
-            )}
-          </div>
-        ))}
+      <div className="run-grid">
+        <div className="diagnostics">
+          {checks.map(({ icon: Glyph, name }, i) => {
+            const result = run?.checks[i];
+            return (
+              <div key={name}>
+                <Glyph />
+                <div>
+                  <strong>{name}</strong>
+                  {result && (
+                    <span className="run-time">{result.elapsedMs} ms</span>
+                  )}
+                  <small>{result?.detail ?? "Checking…"}</small>
+                </div>
+                {!result ? (
+                  <LoaderCircle className="spin" />
+                ) : result.passed ? (
+                  <CheckCircle2 aria-label="Passed" className="passed" />
+                ) : (
+                  <CircleAlert aria-label="Needs review" className="failed" />
+                )}
+              </div>
+            );
+          })}
+        </div>
+        <SourcePanel
+          year={year}
+          choose={restart}
+          data={run?.dataset ?? null}
+          done={!!run}
+        />
       </div>
       <div className="notice">
         <LockKeyhole />
-        Checks use the public dataset and sample data. Your file, timeline and
-        reports stay unchanged. External citations need internet access.
+        Only public records and a synthetic sample are checked. Your uploads
+        stay private. These results measure software readiness only.
       </div>
-      <button
-        disabled={!done}
-        className="btn primary"
-        onClick={() => {
-          setResults([]);
-          recheck((v) => v + 1);
-        }}
-      >
-        <RefreshCw />
-        Run again
-      </button>
-    </>
+      <div className="run-actions">
+        <button disabled={!run} className="btn" onClick={() => restart(year)}>
+          <RefreshCw />
+          Run again
+        </button>
+      </div>
+    </div>
   );
 }

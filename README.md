@@ -45,7 +45,11 @@ To check the archive on a development machine with Playwright Chromium installed
 
 ## Check the stage laptop
 
-Open **Demo check** in the top bar (the monitor icon on small screens). It compares every date and both weekly counts from SQLite against the downloadable WHO CSV, decodes the local illustrations, tests a WebGL 2 canvas, checks a synthetic FASTA file and creates an in-memory PDF. The checks leave the current session untouched. If the data check fails, run `npm run db:setup` in the project or re-extract the full portable ZIP, then choose **Run again**. Use Atlas if WebGL is unavailable. Test an actual download on the laptop before presenting, since the in-memory test does not cover browser download permissions.
+Open **Demo check** in the top bar (the monitor icon on small screens). It runs five checks in parallel on the current device. It verifies the weekly database, decodes the illustrations, tests a WebGL 2 canvas, checks a synthetic FASTA sample and creates an in-memory PDF. A browser download still needs to be tried on the stage laptop. Use Atlas if WebGL is unavailable.
+
+**Reproducibility** starts with the reporting year selected in **Evidence library → Dataset**. Change **Report period** to rerun the checks for all years or one year without changing the library. Weekly totals are sums by reporting date. The app compares every week and both counts against the CSV, checks its SHA-256 against the build and database, and independently verifies the selected year's query. A failed data check hides the totals. Use localhost or HTTPS for SHA-256 support. If the database is out of sync, run `npm run db:setup` or re-extract the ZIP, then choose **Run again**.
+
+Expand the revision to see the full build commit, source file size, SHA-256 and build-time Node version. A modified checkout can include work outside that commit. A build made without Git displays an unavailable revision. Neither state establishes a submission freeze. Elapsed times are browser measurements rounded to milliseconds. Concurrent check times overlap.
 
 ## Try the workspace
 

@@ -1,0 +1,134 @@
+dialog.large:has(.verification) {
+  width: min(820px, 95vw);
+}
+.verification {
+  display: grid;
+  gap: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.verification .readiness {
+  background-image: radial-gradient(
+    ellipse at right,
+    #0dafa316,
+    transparent 70%
+  );
+}
+.run-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 26px;
+  align-items: start;
+}
+.verification small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.verification .readiness small {
+  color: inherit;
+}
+.run-time {
+  color: var(--muted);
+  font-size: 11.5px;
+  white-space: nowrap;
+  margin-left: 10px;
+}
+.run-source {
+  min-width: 0;
+  background: var(--soft);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 17px;
+  display: grid;
+  gap: 13px;
+  font-size: 13px;
+}
+.run-source h3 svg,
+.run-source summary {
+  color: var(--purple);
+}
+.run-source label {
+  color: var(--copy);
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.run-source select {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 8px;
+  font-weight: 550;
+}
+.run-summary {
+  border-block: 1px solid var(--border);
+  padding: 13px 0;
+}
+.run-source small,
+.run-source code {
+  display: block;
+  margin-top: 4px;
+}
+.run-source dl {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 6px;
+  margin: 12px 0 0;
+  color: var(--copy);
+}
+.run-source dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+  color: var(--ink);
+}
+.run-version {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+}
+.run-source summary {
+  cursor: pointer;
+  font-weight: 550;
+}
+.run-source summary svg {
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.run-source details small {
+  margin-top: 12px;
+}
+.run-source code {
+  user-select: all;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.run-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+@media (max-height: 850px) {
+  .verification {
+    gap: 10px;
+  }
+  .verification .diagnostics > div {
+    padding-block: 10px;
+  }
+}
+@media (max-width: 730px) {
+  .run-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .verification .notice {
+    font-size: 12px;
+  }
+  .run-source {
+    padding: 13px;
+    gap: 9px;
+  }
+  .verification .diagnostics > div {
+    padding-block: 9px;
+  }
+}

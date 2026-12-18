@@ -51,9 +51,14 @@ function DatabaseDetails({
   );
 }
 
-export default function WeeklyData() {
+export default function WeeklyData({
+  year,
+  choose,
+}: {
+  year: string;
+  choose: (year: string) => void;
+}) {
   const [data, setData] = useState<Snapshot | null>(null);
-  const [year, choose] = useState("");
   const [metric, setMetric] = useState<"cases" | "deaths">("cases");
   const [details, showDetails] = useState(false);
   const [error, fail] = useState(false);

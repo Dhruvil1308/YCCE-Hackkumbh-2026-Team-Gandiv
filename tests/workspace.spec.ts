@@ -527,3 +527,43 @@ test("demo check catches a single modified count and recovers after retry", asyn
   });
   await expect(dialog).toContainText("All weekly dates and counts match");
 });
+
+test("demo check uses the dataset period, validates filtered rows and isolates retries", async ({
+  page,
+}) => {
+  await page.goto("/#dataset");
+  await page.getByLabel("Reporting year").selectOption("2021");
+  await page.getByLabel("Demo check").click();
+  const dialog = page.getByRole("dialog");
+  const source = dialog.getByLabel("Reproducibility");
+  const period = dialog.getByLabel("Report period");
+  await expect(period).toHaveValue("2021");
+  await expect(source).toContainText("24,598,952", { timeout: 15000 });
+  await expect(source).toContainText("332,060");
+  await expect(source).toContainText("52 of 209");
+  await expect(dialog.locator(".run-time")).toHaveCount(5);
+  await source.locator("summary").click();
+  await expect(source.locator("code").last()).toHaveText(/^[a-f0-9]{64}$/);
+  for (const width of [320, 375, 768, 1366]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(
+      await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth),
+    ).toBeTruthy();
+  }
+  await page.route("**/api/weekly?year=2023", async (route) => {
+    const response = await route.fetch();
+    const changed = await response.json();
+    changed.weeks[0].deaths++;
+    await route.fulfill({ response, json: changed });
+  });
+  await period.selectOption("2023");
+  await expect(dialog.getByRole("status")).toContainText("4 / 5", {
+    timeout: 15000,
+  });
+  await expect(source).toContainText("Totals withheld");
+  await expect(source).not.toContainText("24,598,952");
+  await period.selectOption("");
+  await expect(source).toContainText("45,013,172", { timeout: 15000 });
+  await dialog.getByLabel("Close").click();
+  await expect(page.getByLabel("Reporting year")).toHaveValue("2021");
+});

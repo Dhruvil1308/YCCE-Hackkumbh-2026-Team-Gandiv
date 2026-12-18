@@ -31,6 +31,8 @@ export function isPanel(page: string): page is Panel {
 
 type Props = {
   panel: Panel;
+  datasetYear: string;
+  setDatasetYear: (year: string) => void;
   show: (panel: Panel) => void;
   open: (key: Organ) => void;
   explore: (key: Organ) => void;
@@ -41,6 +43,8 @@ type Props = {
 };
 export default function Library({
   panel,
+  datasetYear,
+  setDatasetYear,
   show,
   open,
   explore,
@@ -101,7 +105,7 @@ export default function Library({
         </p>
       )}
       {panel === "dataset" ? (
-        <WeeklyData />
+        <WeeklyData year={datasetYear} choose={setDatasetYear} />
       ) : comparing ? (
         <div className="card">
           <EvidenceComparison pair={pair} setPair={setPair} />
