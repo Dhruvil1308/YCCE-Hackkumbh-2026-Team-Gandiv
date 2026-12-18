@@ -51,6 +51,8 @@ export type Check = ReturnType<typeof inspectFasta> & { example: boolean };
 export const defaults = { peak: 7, delay: 4 };
 export type Settings = typeof defaults;
 export const days = 28;
+// One source of truth for the sliders and for anything read back from storage.
+export const limits = { peak: [3, 12], delay: [0, 9] } as const;
 export function curves(day: number, { peak, delay }: Settings) {
   const pulse = (t: number, p: number, k: number) =>
     Math.pow(t / p, k) * Math.exp(k * (1 - t / p));

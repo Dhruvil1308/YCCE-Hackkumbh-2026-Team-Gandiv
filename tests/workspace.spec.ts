@@ -756,3 +756,111 @@ test("workspace preview and both exports match the day, settings and file summar
     example: false,
   });
 });
+
+test("reports are kept on the device only after consent, and erased on withdrawal", async ({
+  page,
+}) => {
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  const stored = () =>
+    page.evaluate(() => ({
+      consent: localStorage.getItem("pathoshield.reports.consent"),
+      reports: localStorage.getItem("pathoshield.reports"),
+    }));
+  await click("Brain");
+  await click("Upload FASTA");
+  await page.locator("textarea").fill(">private-name\nACGTACGT");
+  await click("Check format");
+  await click("Done");
+  await click("Export report");
+  const event = page.waitForEvent("download");
+  await click("Download PDF");
+  await event;
+  await page.locator("nav").getByText("Reports").click();
+  await expect(page.getByRole("article")).toHaveCount(1);
+
+  // Nothing is written before the opt-in.
+  await expect(
+    page.getByText("This session only", { exact: true }),
+  ).toBeVisible();
+  expect(await stored()).toEqual({ consent: null, reports: null });
+  await page.reload({ waitUntil: "networkidle" });
+  await page.locator("nav").getByText("Reports").click();
+  await expect(page.getByText("No reports yet")).toBeVisible();
+
+  await click("Keep on this device");
+  await expect(
+    page.getByText("Kept on this device", { exact: true }),
+  ).toBeVisible();
+  // The reload cleared the session, so check a file again before saving one.
+  await page.locator("nav").getByText("Workspace").click();
+  await click("Upload FASTA");
+  await page.locator("textarea").fill(">private-name\nACGTACGT");
+  await click("Check format");
+  await click("Done");
+  await click("Export report");
+  const second = page.waitForEvent("download");
+  await click("Download PDF");
+  await second;
+  await page.locator("nav").getByText("Reports").click();
+  const saved = await stored();
+  expect(saved.consent).toBe("granted");
+  const entries = JSON.parse(saved.reports!);
+  expect(entries).toHaveLength(1);
+  expect(entries[0].data.check).toEqual({
+    records: 1,
+    total: 8,
+    shortest: 8,
+    longest: 8,
+    example: false,
+  });
+  // The stored copy carries counts only, never the text that was checked.
+  expect(saved.reports).not.toMatch(/private-name|ACGTACGT/);
+
+  await page.reload({ waitUntil: "networkidle" });
+  await page.locator("nav").getByText("Reports").click();
+  await expect(page.getByRole("article")).toHaveCount(1);
+  await expect(page.getByText("1 of 24 reports saved")).toBeVisible();
+
+  // A damaged entry is dropped rather than rendered.
+  await page.evaluate(() =>
+    localStorage.setItem(
+      "pathoshield.reports",
+      JSON.stringify([{ format: "PDF", data: { organ: "spleen", day: 99 } }]),
+    ),
+  );
+  await page.reload({ waitUntil: "networkidle" });
+  await page.locator("nav").getByText("Reports").click();
+  await expect(page.getByText("No reports yet")).toBeVisible();
+  await expect(
+    page.getByText("Kept on this device", { exact: true }),
+  ).toBeVisible();
+
+  await click("Stop and erase");
+  await expect(
+    page.getByText("This session only", { exact: true }),
+  ).toBeVisible();
+  expect(await stored()).toEqual({ consent: null, reports: null });
+});
+
+test("every report can be cleared at once and brought back", async ({
+  page,
+}) => {
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  for (const organ of ["Brain", "Liver"]) {
+    await page.locator("nav").getByText("Workspace").click();
+    await click(organ);
+    await click("Export report");
+    const event = page.waitForEvent("download");
+    await click("Download PDF");
+    await event;
+  }
+  await page.locator("nav").getByText("Reports").click();
+  await expect(page.getByRole("article")).toHaveCount(2);
+  await expect(page.getByRole("heading", { name: "2 reports" })).toBeVisible();
+  await click("Remove all");
+  await expect(page.getByText("No reports yet")).toBeVisible();
+  await click("Undo");
+  await expect(page.getByRole("article")).toHaveCount(2);
+});

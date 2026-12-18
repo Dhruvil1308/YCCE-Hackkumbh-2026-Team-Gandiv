@@ -33,6 +33,12 @@ import {
   type Snapshot,
 } from "../lib/workspace";
 import { Export, Reports, type Report } from "./Reports";
+import {
+  allowReports,
+  keepsReports,
+  loadReports,
+  saveReports,
+} from "../lib/storage";
 import { Icon, Dialog, enter, Evidence } from "./common";
 import Atlas from "./Atlas";
 import Simulation from "./Simulation";
@@ -101,6 +107,7 @@ export default function Home() {
   const [settings, update] = useState(defaults);
   const [check, save] = useState<FileCheck | null>(null);
   const [reports, store] = useState<Report[]>([]);
+  const [kept, setKept] = useState(false);
   const [snapshot, setSnapshot] = useState<Report | null>(null);
   const [toast, notify] = useState<Feedback | null>(null);
   const details = useRef<HTMLDivElement>(null);
@@ -156,6 +163,46 @@ export default function Home() {
       route: "reports",
       undo: () => store(reports),
     });
+  }
+  function clearReports() {
+    const previous = reports;
+    store([]);
+    notify({
+      message: previous.length + " reports removed",
+      route: "reports",
+      undo: () => store(previous),
+    });
+  }
+  // Reports reach this browser's storage only after an explicit opt-in, and
+  // withdrawing it erases the stored copy without touching the open session.
+  useEffect(() => {
+    if (keepsReports()) {
+      setKept(true);
+      const saved = loadReports();
+      if (saved.length) store(saved);
+    }
+  }, []);
+  useEffect(() => {
+    if (kept) saveReports(reports);
+  }, [kept, reports]);
+  function keepOnDevice() {
+    if (!allowReports(true)) {
+      notify({
+        message: "This browser blocks local storage",
+        route: "reports",
+      });
+      return;
+    }
+    setKept(true);
+    notify({
+      message: "Reports will be kept on this device",
+      route: "reports",
+    });
+  }
+  function stopKeeping() {
+    allowReports(false);
+    setKept(false);
+    notify({ message: "Saved reports erased", route: "reports" });
   }
   useEffect(() => {
     // Keep only public section names in the URL. Search and file details stay in memory.
@@ -266,7 +313,11 @@ export default function Home() {
                 </span>
               </div>
             ) : (
-              <p>Reopen workspace reports in this tab until you reload it.</p>
+              <p>
+                {kept
+                  ? "Reports are kept in this browser until you erase them."
+                  : "Reopen workspace reports in this tab until you reload it."}
+              </p>
             )}
           </div>
           <div
@@ -362,10 +413,14 @@ export default function Home() {
         ) : (
           <Reports
             reports={reports}
+            kept={kept}
             create={() => showExport()}
             download={showExport}
             remove={remove}
+            clear={clearReports}
             reopen={reopen}
+            allow={keepOnDevice}
+            stop={stopKeeping}
           />
         )}
         <footer className="row">
@@ -461,6 +516,7 @@ export default function Home() {
           {modal === "export" && snapshot && (
             <Export
               report={snapshot}
+              kept={kept}
               onSave={(entry) => {
                 store((previous) => [
                   entry,
