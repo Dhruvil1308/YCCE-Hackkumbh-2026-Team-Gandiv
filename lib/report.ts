@@ -31,7 +31,7 @@ export function jsonReport(s: Snapshot) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-export async function pdfReport(s: Snapshot) {
+export async function createPdf(s: Snapshot) {
   const { jsPDF } = await import("jspdf");
   const doc = new jsPDF({ unit: "pt", format: "a4" });
   const ink = "#1e2037",
@@ -151,5 +151,9 @@ export async function pdfReport(s: Snapshot) {
   );
   rule(751);
   text(scope, 46, 776, 10, soft);
+  return doc;
+}
+export async function pdfReport(s: Snapshot) {
+  const doc = await createPdf(s);
   await doc.save("PathoShield-" + s.organ + ".pdf", { returnPromise: true });
 }

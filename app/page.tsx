@@ -24,6 +24,7 @@ import {
   Activity,
   Layers,
   LockKeyhole,
+  MonitorCheck,
 } from "lucide-react";
 import { organs, organKeys, type Organ, timeline } from "../lib/evidence";
 import {
@@ -36,6 +37,7 @@ import { Icon, Dialog, enter, Evidence } from "./common";
 import Atlas from "./Atlas";
 import Simulation from "./Simulation";
 import Upload from "./Upload";
+import DemoCheck from "./DemoCheck";
 
 const tabs = [
   { text: "Workspace", icon: LayoutGrid },
@@ -43,6 +45,7 @@ const tabs = [
   { text: "Reports", icon: FileText },
 ];
 const titles = {
+  demo: "Demo check",
   upload: "Upload FASTA",
   help: "Workspace guide",
   team: "Team Gandiv",
@@ -299,10 +302,15 @@ export default function Home() {
             ))}
           </nav>
           <div className="right">
-            <span className="local">
-              <i />
-              Local mode
-            </span>
+            <button
+              className="demo-check"
+              title="Demo check"
+              aria-label="Demo check"
+              onClick={() => setModal("demo")}
+            >
+              <MonitorCheck />
+              <span>Demo check</span>
+            </button>
             <button
               className="square"
               title="Workspace guide"
@@ -484,6 +492,7 @@ export default function Home() {
           {modal === "upload" && (
             <Upload check={check} save={save} close={close} />
           )}
+          {modal === "demo" && <DemoCheck />}
           {modal === "team" && (
             <>
               <p>HackKumbh 2026 · MED-02</p>

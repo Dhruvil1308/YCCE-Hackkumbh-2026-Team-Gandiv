@@ -199,3 +199,43 @@ test("comparison can be cancelled, exported or applied", async ({ page }) => {
   await page.getByLabel("Simulation settings").click();
   await expect(dialog.getByLabel(/Response delay/)).toHaveValue("9");
 });
+test("demo check exercises local tools without changing the session", async ({
+  page,
+}) => {
+  await page.getByLabel("Simulation day").press("End");
+  await page.getByRole("button", { name: "Demo check" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("status")).toContainText(
+    "All local checks passed",
+    { timeout: 15000 },
+  );
+  await dialog.getByText("Run again").click();
+  await expect(dialog.getByRole("status")).toContainText("4 / 4", {
+    timeout: 15000,
+  });
+  await dialog.getByLabel("Close").click();
+  await expect(page.getByLabel("Simulation day")).toHaveValue("28");
+  await page.getByRole("button", { name: "Reports", exact: true }).click();
+  await expect(page.getByText("No reports yet")).toBeVisible();
+});
+test("demo check recommends Atlas when 3D graphics are unavailable", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.evaluate(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
+      value: function (...args: unknown[]) {
+        return args[0] === "webgl2"
+          ? null
+          : Reflect.apply(original, this, args);
+      },
+    });
+  });
+  await page.getByLabel("Demo check").click();
+  await expect(page.getByRole("dialog").getByRole("status")).toContainText(
+    "3 / 4",
+    { timeout: 15000 },
+  );
+  await expect(page.getByText(/Use the illustrated Atlas/)).toBeVisible();
+});

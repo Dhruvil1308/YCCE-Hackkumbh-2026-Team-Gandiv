@@ -76,7 +76,6 @@ button,
 nav,
 .brand,
 .right,
-.local,
 .group,
 .row,
 h2,
@@ -223,24 +222,14 @@ nav button small {
 .right {
   gap: 18px;
 }
-.local {
-  font-size: 13px;
-  font-weight: 500;
-  color: #555f75;
-  gap: 9px;
-  padding: 3px 20px 3px 0;
-  border-right: 1px solid var(--border);
-}
-.local i,
+
 .badge i {
   width: 7px;
   height: 7px;
   background: #14b888;
   border-radius: 50%;
 }
-.local i {
-  box-shadow: 0 0 0 4px #dff9ef;
-}
+
 .square {
   justify-content: center;
   color: #555d75;
@@ -1172,9 +1161,7 @@ textarea {
   .right {
     gap: 10px;
   }
-  .local {
-    padding-right: 14px;
-  }
+
   .label {
     padding: 0 11px;
   }
@@ -1230,9 +1217,6 @@ textarea {
   }
 }
 @media (max-width: 1050px) {
-  .local {
-    display: none;
-  }
   .zoom button {
     height: 31px;
     width: 31px;
@@ -1856,5 +1840,120 @@ dialog.large {
   .comparison-results td,
   .comparison-results th {
     padding-block: 3px;
+  }
+}
+
+.demo-check {
+  color: #515a73;
+  font-size: 13px;
+  gap: 8px;
+  min-height: 34px;
+  border-right: 1px solid var(--border);
+  padding: 0 20px 0 4px;
+}
+.demo-check:hover {
+  color: var(--purple);
+}
+.demo-check svg {
+  width: 20px;
+  height: 20px;
+}
+.readiness,
+.diagnostics > div {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.readiness {
+  padding: 16px;
+  background: #f5f3ff;
+  color: #5932c9;
+  border-radius: 14px;
+}
+.readiness.ready {
+  background: #edfaf4;
+  color: #127659;
+}
+.readiness.attention {
+  background: #fff6e8;
+  color: #935106;
+}
+.readiness b {
+  font-size: 20px;
+  letter-spacing: -0.055em;
+  white-space: nowrap;
+  border-right: 1px solid #39495b28;
+  padding-right: 14px;
+}
+.readiness small,
+.diagnostics small {
+  display: block;
+  margin-top: 3px;
+}
+.readiness strong,
+.diagnostics strong {
+  font-weight: 620;
+}
+.diagnostics > div {
+  padding: 13px 0;
+}
+.diagnostics > div + div {
+  border-top: 1px solid var(--border);
+}
+.diagnostics > div > svg:first-child {
+  color: var(--purple);
+  width: 22px;
+  height: 22px;
+}
+.diagnostics > div > svg:last-child {
+  margin-left: auto;
+}
+.passed {
+  color: var(--green);
+}
+.failed {
+  color: #bc6809;
+}
+.spin {
+  color: var(--muted);
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}
+@media (max-width: 1100px) {
+  .demo-check span {
+    display: none;
+  }
+  .demo-check {
+    border: 0;
+    padding: 0;
+    width: 30px;
+    justify-content: center;
+  }
+}
+@media (max-width: 400px) {
+  .right {
+    gap: 1px;
+  }
+  .brand {
+    font-size: 18px;
+    gap: 3px;
+  }
+  .brand img {
+    width: 26px;
+  }
+  .readiness {
+    padding: 11px;
+  }
+  .diagnostics > div {
+    gap: 9px;
   }
 }

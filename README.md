@@ -25,6 +25,10 @@ The portable version needs Node.js 24 and a modern browser. It checks each packa
 
 To check the archive on a development machine with Playwright Chromium installed, run `npm run test:portable`. This extracts a fresh copy, starts the loopback server on a free port and runs the browser suite with external requests blocked. With installed Google Chrome on Linux, use `CHROME_CHANNEL=chrome npm run test:portable`.
 
+## Check the stage laptop
+
+Open **Demo check** in the top bar (the monitor icon on small screens). It decodes the local illustrations, tests a WebGL 2 canvas, checks a synthetic FASTA file and creates an in-memory PDF. The checks leave the current session untouched. Use Atlas if WebGL is unavailable. Test an actual download on the laptop before presenting, since the in-memory test does not cover browser download permissions.
+
 ## Try the workspace
 
 1. Choose **3D** in Organ explorer. Drag to turn and tilt, pinch or use the zoom buttons, then click an organ. Choose **Isolate organ** for a close-up. Reset returns to the whole body. The selector also works with a keyboard. Use Atlas on devices without WebGL.
