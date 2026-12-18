@@ -160,3 +160,105 @@ dialog.large:has(.verification) {
     grid-template-columns: 1fr;
   }
 }
+
+/* What the demo ran on, and the one command that repeats it. */
+.environment {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px 16px 15px;
+  background: var(--soft);
+}
+.environment h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13.5px;
+  flex-wrap: wrap;
+}
+.environment h3 svg {
+  width: 16px;
+  height: 16px;
+  color: var(--purple);
+}
+.environment h3 span {
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--muted);
+}
+.environment dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 11px 18px;
+  margin: 13px 0 0;
+}
+.environment dt {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.055em;
+  color: var(--muted);
+  font-weight: 620;
+}
+.environment dd {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+.locality {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 13px 0 0;
+  font-size: 12.5px;
+  color: var(--copy);
+}
+.locality svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+  color: var(--muted);
+}
+.locality.local svg {
+  color: var(--green);
+}
+.repeat {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 13px;
+  padding: 8px 9px 8px 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.repeat > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+}
+.repeat code {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  color: var(--purple);
+  overflow-wrap: anywhere;
+}
+.repeat .btn {
+  flex: none;
+  padding: 6px 11px;
+  font-size: 12.5px;
+}
+.repeat .btn svg {
+  width: 14px;
+  height: 14px;
+}
+@media (max-width: 560px) {
+  .repeat {
+    flex-wrap: wrap;
+  }
+  .repeat .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}

@@ -642,6 +642,19 @@ test("PDF and JSON preserve one verification run without private workspace input
   expect(report.reproduce.command).toBe(
     process.env.LOCAL_ONLY ? "node start.mjs --open" : "npm ci && npm run demo",
   );
+  // The machine the run happened on is measured, not described in prose.
+  const runtime = report.runtime;
+  expect(runtime.browser).toMatch(/\w+ \d+/);
+  expect(runtime.cores).toBeGreaterThan(0);
+  expect(runtime.coldStartMs).toBeGreaterThan(0);
+  expect(runtime.requests.total).toBeGreaterThan(0);
+  expect(runtime.requests.otherOrigins).toBe(0);
+  expect(runtime.locality).toContain("No other origin was contacted");
+  expect(runtime.summary).toContain(runtime.browser);
+  await expect(dialog.getByLabel("Runtime")).toContainText(runtime.browser);
+  await expect(dialog.getByLabel("Runtime")).toContainText(
+    report.reproduce.command,
+  );
   const file = page.waitForEvent("download");
   await button("Download PDF").click();
   const pdf = await readFile(await (await file).path(), "latin1");
@@ -657,6 +670,8 @@ test("PDF and JSON preserve one verification run without private workspace input
     report.completedAt.replace("T", " ").replace("Z", " UTC"),
     report.elapsedMs + " ms elapsed",
     report.scope,
+    runtime.summary,
+    "No other origin was contacted",
   ])
     expect(pdf).toContain(s);
   expect(pdf + json).not.toMatch(

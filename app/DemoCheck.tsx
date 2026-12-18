@@ -14,6 +14,10 @@ import {
   GitCommitHorizontal,
   ShieldCheck,
   LockKeyhole,
+  Cpu,
+  Copy,
+  TerminalSquare,
+  WifiOff,
 } from "lucide-react";
 import { reportingYears, type WeeklyData } from "../lib/weekly";
 import {
@@ -22,6 +26,12 @@ import {
   type VerificationRun,
   type VerifiedDataset,
 } from "../lib/reproducibility";
+import {
+  collectRuntime,
+  offlineSummary,
+  runtimeSummary,
+  type RuntimeFacts,
+} from "../lib/runtime";
 import { createPdf, downloadJson } from "../lib/report";
 import {
   verificationPdf,
@@ -251,6 +261,80 @@ function SourcePanel({
   );
 }
 
+const command =
+  build.target === "portable"
+    ? "node start.mjs --open"
+    : "npm ci && npm run demo";
+
+function Environment({
+  facts,
+  build: info,
+}: {
+  facts: RuntimeFacts;
+  build: BuildInfo;
+}) {
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(command);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  }
+  const local = facts.requests.otherOrigins === 0;
+  return (
+    <section className="environment" aria-label="Runtime">
+      <h3>
+        <Cpu />
+        Runtime
+        <span>{runtimeSummary(facts)}</span>
+      </h3>
+      <dl>
+        <div>
+          <dt>Graphics</dt>
+          <dd>{facts.graphics ?? "Not reported"}</dd>
+        </div>
+        <div>
+          <dt>Viewport</dt>
+          <dd>
+            {facts.viewport} at {facts.pixelRatio}x
+          </dd>
+        </div>
+        <div>
+          <dt>Page weight</dt>
+          <dd>
+            {facts.transferredBytes
+              ? Math.round(facts.transferredBytes / 1024) + " KiB transferred"
+              : "Served from cache"}
+            {facts.heapMb !== null && " · " + facts.heapMb + " MiB heap"}
+          </dd>
+        </div>
+        <div>
+          <dt>Dataset</dt>
+          <dd>
+            {info.csvBytes.toLocaleString("en-US")} bytes · SHA-256{" "}
+            {info.csvSha256.slice(0, 12)}…
+          </dd>
+        </div>
+      </dl>
+      <p className={local ? "locality local" : "locality"}>
+        <WifiOff />
+        {offlineSummary(facts)}
+      </p>
+      <div className="repeat">
+        <TerminalSquare />
+        <code>{command}</code>
+        <button className="btn" onClick={copy}>
+          <Copy />
+          {copied ? "Copied" : "Copy"}
+        </button>
+      </div>
+    </section>
+  );
+}
+
 export default function DemoCheck({ initialYear }: { initialYear: string }) {
   const [year, setYear] = useState(initialYear);
   const [run, setRun] = useState<VerificationRun | null>(null);
@@ -289,6 +373,7 @@ export default function DemoCheck({ initialYear }: { initialYear: string }) {
         setRun({
           year,
           build,
+          runtime: collectRuntime(),
           completedAt: new Date().toISOString(),
           elapsedMs: Math.round(performance.now() - start),
           checks: outcomes.map((o) => o.result),
@@ -376,6 +461,7 @@ export default function DemoCheck({ initialYear }: { initialYear: string }) {
           busy={busy}
         />
       </div>
+      {run && <Environment facts={run.runtime} build={build} />}
       <div className="notice">
         <LockKeyhole />
         Only public records and a synthetic sample are checked. Your uploads

@@ -1,4 +1,5 @@
 import { parseWeeklyCsv } from "./india.ts";
+import type { RuntimeFacts } from "./runtime.ts";
 import { reportingYears, type WeeklyData } from "./weekly.ts";
 
 export type BuildInfo = {
@@ -31,6 +32,7 @@ export type CheckResult = {
 export type VerificationRun = {
   year: string;
   build: BuildInfo;
+  runtime: RuntimeFacts;
   completedAt: string;
   elapsedMs: number;
   checks: CheckResult[];
