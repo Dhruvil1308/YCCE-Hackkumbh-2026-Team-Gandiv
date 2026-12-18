@@ -243,6 +243,44 @@ def main() -> int:
                                          "weights": [w for _, w in ENSEMBLE_TERMS],
                                          "fitted": False})
 
+    # --- threat / decoy threshold, calibrated on PRE-CUTOFF labels only ----
+    # The stage test needs a binary call, not just a ranking. The cut is
+    # chosen to maximise Youden's J against mutations that had already spread
+    # BEFORE the cutoff. The holdout is not consulted, so this threshold is
+    # as blind to the future as the model is.
+    cand = np.unique(np.quantile(ens, np.linspace(0.50, 0.9995, 400)))
+    best_cut, best_j = float(cand[0]), -1.0
+    for c in cand:
+        pred = ens >= c
+        tp = float(((pred == 1) & (y_train == 1)).sum())
+        fn = float(((pred == 0) & (y_train == 1)).sum())
+        fp = float(((pred == 1) & (y_train == 0)).sum())
+        tn = float(((pred == 0) & (y_train == 0)).sum())
+        if tp + fn == 0 or fp + tn == 0:
+            continue
+        j = tp / (tp + fn) - fp / (fp + tn)
+        if j > best_j:
+            best_cut, best_j = float(c), j
+    pct_at_cut = float((ens < best_cut).mean())
+    print(f"\n  threat threshold (pre-cutoff calibrated): {best_cut:.4f}")
+    print(f"    Youden J on pre-cutoff labels {best_j:.3f}, "
+          f"flags top {100*(1-pct_at_cut):.1f}% of substitutions")
+    hold_pred = ens >= best_cut
+    tp = int((hold_pred & (y_hold == 1)).sum())
+    fp = int((hold_pred & (y_hold == 0)).sum())
+    fn = int((~hold_pred & (y_hold == 1)).sum())
+    print(f"    applied unchanged to holdout: sensitivity "
+          f"{tp/max(1,tp+fn):.3f}, flagged {tp+fp} of {len(ens)}")
+    results["threat_threshold"] = {
+        "value": best_cut,
+        "calibrated_on": "pre-cutoff spread labels",
+        "youden_j_pre_cutoff": best_j,
+        "flags_fraction_of_all_substitutions": 1 - pct_at_cut,
+        "holdout_sensitivity": tp / max(1, tp + fn),
+        "holdout_flagged": tp + fp,
+    }
+    quantiles = [float(v) for v in np.quantile(ens, np.linspace(0, 1, 101))]
+
     # --- single-feature ablations ------------------------------------------
     for f in ["esm_llr", "rsa", "ab_escape", "dissimilarity", "pre_entropy",
               "ace2_proximity", "dms_bind"]:
@@ -312,6 +350,8 @@ def main() -> int:
         "sd": [float(v) for v in sd],
         "esm_mode": mode,
         "cutoff": sources.CUTOFF,
+        "threat_threshold": best_cut,
+        "score_quantiles": quantiles,
         "supervised_comparison_coef": dict(zip(FEATURES, [float(c) for c in sup_coef])),
     }, indent=1), encoding="utf-8")
 
