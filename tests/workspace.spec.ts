@@ -451,16 +451,35 @@ test("local WHO dataset filters reports and downloads the original extract", asy
   await page.getByRole("button", { name: "Evidence library" }).click();
   await page.getByRole("button", { name: "Dataset", exact: true }).click();
   const stats = page.locator(".weekly-stats strong");
-  await expect(stats).toHaveText(["209", "45,013,172", "533,361"]);
+  const caption = page.locator(".weekly-chart figcaption");
+  await expect(stats).toHaveText(["209", "45,013,172", "533,361", "2,738,957"]);
+  // Every year is summarised from the full set, whatever period is on screen.
+  const years = page.locator(".year-table tbody tr");
+  await expect(years).toHaveCount(4);
+  await expect(years.nth(1)).toContainText("24,598,952");
+  await expect(page.locator(".facets figure")).toHaveCount(4);
   await page.getByLabel("Reporting year").selectOption("2021");
-  await expect(stats).toHaveText(["52", "24,598,952", "332,060"]);
-  await expect(page.locator(".weekly figcaption")).toContainText("2,738,957");
+  await expect(stats).toHaveText(["52", "24,598,952", "332,060", "2,738,957"]);
+  await expect(years).toHaveCount(4);
+  await expect(caption).toContainText("2,738,957");
+  await expect(caption).toContainText("Linear scale");
+  // WHO classification markers are drawn only inside the period on screen.
+  await expect(page.locator(".trend .event")).toHaveCount(3);
+  await expect(page.locator(".event-key")).toContainText("Delta 11 May 2021");
+  await page.getByRole("button", { name: "Log scale" }).click();
+  await expect(caption).toContainText("Log scale");
   await page.getByRole("button", { name: "Deaths", exact: true }).click();
-  await expect(page.locator(".weekly figcaption")).toContainText(
-    "reported deaths",
-  );
+  await expect(caption).toContainText("reported deaths");
+  await expect(stats.last()).toHaveText("28,982");
+  // The crosshair reads one week out of the database rows, on hover and by key.
+  const tip = page.locator(".trend-tip");
+  await expect(tip).toBeHidden();
+  await page.locator(".scrubber").focus();
+  await expect(tip).toContainText("28,982");
+  await page.keyboard.press("Home");
+  await expect(tip).toContainText("3 Jan 2021");
   await page.locator(".weekly summary").click();
-  await expect(page.locator(".weekly tbody tr")).toHaveCount(52);
+  await expect(page.locator(".week-table tbody tr")).toHaveCount(52);
   for (const width of [320, 390, 768, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     expect(
@@ -508,6 +527,7 @@ test("database API serves the seeded weeks and rejects invalid filters", async (
   await page.goto("/#dataset");
   await page.getByLabel("Reporting year").selectOption("2021");
   await expect(page.locator(".weekly-stats strong").first()).toHaveText("52");
+  await expect(page.locator(".year-table tbody tr")).toHaveCount(4);
   await page.getByRole("button", { name: "Database details" }).click();
   const details = page.getByRole("dialog");
   await expect(details).toContainText("209 total · 52 shown");

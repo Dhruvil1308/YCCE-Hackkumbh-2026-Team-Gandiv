@@ -12,6 +12,8 @@
   --success: #e9faf3;
   --soft: #f8f7ff;
   --purple: #7043ef;
+  /* Chart series hue, validated for contrast on this surface. */
+  --series: #7043ef;
   --border: #e3e5ee;
   --paper: #f6f7fb;
   --tint: #f1edff;
@@ -718,6 +720,14 @@ footer i {
 }
 .legend span + span .key {
   background: var(--response);
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .plot {
   flex: 1;

@@ -86,15 +86,26 @@ export type Organ = keyof typeof organs;
 export const organKeys = Object.keys(organs) as Organ[];
 const early =
   "https://www.who.int/docs/default-source/coronaviruse/situation-reports/20210622_weekly_epi_update_45.pdf#page=5";
-export const timeline = [
-  ["Alpha", "B.1.1.7", "18 Dec 2020", early],
-  ["Beta", "B.1.351", "18 Dec 2020", early],
-  ["Gamma", "P.1", "11 Jan 2021", early],
-  ["Delta", "B.1.617.2", "11 May 2021", early],
-  [
-    "Omicron",
-    "B.1.1.529",
-    "26 Nov 2021",
-    "https://www.who.int/news/item/26-11-2021-classification-of-omicron-(b.1.1.529)-sars-cov-2-variant-of-concern",
-  ],
+// The date WHO classified each variant of concern. First detection may have
+// been earlier. The dashboard marks these dates; the library lists them.
+export const classifications = [
+  { name: "Alpha", lineage: "B.1.1.7", date: "2020-12-18", url: early },
+  { name: "Beta", lineage: "B.1.351", date: "2020-12-18", url: early },
+  { name: "Gamma", lineage: "P.1", date: "2021-01-11", url: early },
+  { name: "Delta", lineage: "B.1.617.2", date: "2021-05-11", url: early },
+  {
+    name: "Omicron",
+    lineage: "B.1.1.529",
+    date: "2021-11-26",
+    url: "https://www.who.int/news/item/26-11-2021-classification-of-omicron-(b.1.1.529)-sars-cov-2-variant-of-concern",
+  },
 ];
+const months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+// Formatted here rather than by locale, so every machine prints one spelling.
+export function readableDate(date: string) {
+  const [year, month, day] = date.split("-");
+  return Number(day) + " " + months[Number(month) - 1] + " " + year;
+}
+export const timeline = classifications.map(
+  (v) => [v.name, v.lineage, readableDate(v.date), v.url] as const,
+);
