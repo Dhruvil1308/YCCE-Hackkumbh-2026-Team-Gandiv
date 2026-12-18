@@ -6,8 +6,10 @@
 // of the reference protein and of published measurements, never of the input.
 
 import { NextResponse } from "next/server";
-import { loadBundle } from "../../../lib/engine/bundle.ts";
-import { analyseFasta } from "../../../lib/engine/escape.ts";
+import { loadBundle, loadFluBundle } from "../../../lib/engine/bundle.ts";
+import { analyseRecords } from "../../../lib/engine/escape.ts";
+import { analyseFlu } from "../../../lib/engine/flu.ts";
+import { chooseRouting, routeRecords, type Reference } from "../../../lib/engine/router.ts";
 import { organEntry, affinityFoldChange } from "../../../lib/engine/tropism.ts";
 import { simulate, sensitivity, DEFAULTS } from "../../../lib/engine/ode.ts";
 import { conservedSites, conservedPatches } from "../../../lib/engine/conserved.ts";
@@ -75,9 +77,79 @@ export async function POST(request: Request) {
         : DEFAULTS.seedOrgan,
   };
 
+  // Decide which pathogen this upload is about before scoring anything. The
+  // influenza model is optional: if its files are absent the app still serves
+  // SARS-CoV-2 rather than failing outright.
+  let flu = null;
+  try {
+    flu = loadFluBundle();
+  } catch {
+    flu = null;
+  }
+  const refs: Reference[] = [
+    { id: "sars2", label: "SARS-CoV-2 spike", sequence: bundle.reference.sequence },
+    ...(flu
+      ? [{ id: "influenza" as const, label: flu.label, sequence: flu.reference.sequence }]
+      : []),
+  ];
+  let routing;
+  try {
+    routing = chooseRouting(routeRecords(fasta, refs));
+  } catch (e) {
+    return NextResponse.json(
+      { error: e instanceof Error ? e.message : "Could not read that FASTA." },
+      { status: 400 },
+    );
+  }
+  const routingSummary = {
+    pathogen: routing.pathogen,
+    matched: routing.records.map((r) => ({ id: r.id, match: r.match })),
+    unmatched: routing.unmatched.map((r) => ({ id: r.id, match: r.match, scores: r.scores })),
+  };
+
+  if (routing.pathogen === "influenza" && flu) {
+    const results = analyseFlu(flu, routing.records);
+    return NextResponse.json({
+      pathogen: "influenza",
+      label: flu.label,
+      routing: routingSummary,
+      meta: {
+        reference: flu.reference.description,
+        boundary: flu.boundary,
+        elapsedMs: Math.round((performance.now() - started) * 10) / 10,
+        computedAt: new Date().toISOString(),
+        flagRate: flu.operating_point.flag_rate,
+        threshold: flu.operating_point.threshold,
+        rareCandidates: flu.operating_point.rare_candidates,
+        recentDays: flu.recent_days,
+        headline: flu.headline,
+      },
+      records: results.map((r) => ({
+        id: r.record.id,
+        description: r.record.description,
+        kind: r.record.kind,
+        frame: r.record.frame,
+        length: r.record.sequence.length,
+        identity: r.identity,
+        threats: r.threats,
+        notFlagged: r.notFlagged,
+        notApplicable: r.notApplicable,
+        indels: r.indels,
+        mutations: r.mutations,
+      })),
+      // Stated rather than silently omitted: drawing SARS-CoV-2 organ curves
+      // for an influenza upload would present an unvalidated picture as real.
+      notModelled: [
+        "Organ tropism: this build has no measured receptor data or affinity measurements for influenza.",
+        "Within-host kinetics: the organ curves depend on that receptor map, so they are not drawn.",
+        "Conserved targets: there is no antibody-escape map for H3N2 to validate a ranking against.",
+      ],
+    });
+  }
+
   let records;
   try {
-    records = analyseFasta(bundle, fasta);
+    records = analyseRecords(bundle, routing.records);
   } catch (e) {
     return NextResponse.json(
       { error: e instanceof Error ? e.message : "Could not read that FASTA." },
@@ -97,6 +169,8 @@ export async function POST(request: Request) {
   const elapsed = performance.now() - started;
 
   return NextResponse.json({
+    pathogen: "sars2",
+    routing: routingSummary,
     meta: {
       reference: bundle.reference.uniprot,
       referenceLength: bundle.reference.length,

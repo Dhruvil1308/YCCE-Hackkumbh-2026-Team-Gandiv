@@ -191,6 +191,9 @@ def main() -> int:
                 next(k_ for k_ in hold["among_previously_seen"]["models"]
                      if k_.startswith("SELECTED"))]["auroc"],
             "hard_random_auroc": hold["among_previously_seen"]["models"]["random"]["auroc"],
+            "hard_recent_rule_auroc": next(
+                v["auroc"] for k_, v in hold["among_previously_seen"]["models"].items()
+                if k_.startswith("naive_rule") and "log_recent" in k_),
             "positives": hold["positives"],
             "candidates": hold["evaluation_candidates"],
             "tp": hold["headline_classification"]["tp"],

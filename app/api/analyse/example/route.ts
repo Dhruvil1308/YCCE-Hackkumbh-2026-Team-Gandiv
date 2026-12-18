@@ -7,8 +7,10 @@
 // buried sites with none. So this builds a fair test rather than one the
 // model is guaranteed to pass, and it cannot stand in for a judge input.
 
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { NextResponse } from "next/server";
-import { loadBundle } from "../../../../lib/engine/bundle.ts";
+import { loadBundle, loadFluBundle } from "../../../../lib/engine/bundle.ts";
 import { scoreSubstitution, medianRsa } from "../../../../lib/engine/escape.ts";
 import { AA } from "../../../../lib/engine/aminoacids.ts";
 
@@ -25,7 +27,100 @@ function rng(seed: number) {
   };
 }
 
-export async function GET() {
+/**
+ * Influenza: a retrospective replay, not a blind test.
+ *
+ * It takes substitutions that were rare before the cutoff and really did go on
+ * to circulate afterwards, mixes them with rare-but-seen substitutions that did
+ * not, and lets the model, fitted before the cutoff, try to tell them apart.
+ * Both groups are derived at request time from the pre- and post-cutoff
+ * frequency tables rather than listed by hand. The outcomes come from the
+ * development holdout, so this shows the time-machine idea and says so; it is
+ * not evidence about an unseen input.
+ */
+function influenzaReplay() {
+  const flu = loadFluBundle();
+  const ref = flu.reference.sequence;
+  const freqs = JSON.parse(
+    readFileSync(join(process.cwd(), "cache", "flu", "frequencies.json"), "utf8"),
+  ) as { pre: { [k: string]: number }; post: { [k: string]: number } };
+
+  const next = rng(1308);
+  const shuffled = <T,>(xs: T[]) => {
+    const a = [...xs];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(next() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+
+  type Pick = { site: number; from: string; to: string };
+  const parse = (key: string): Pick => {
+    const [site, to] = key.split(":");
+    return { site: Number(site), from: ref[Number(site) - 1], to };
+  };
+
+  const keys = Object.keys({ ...freqs.pre, ...freqs.post }).sort();
+  const emerged = keys.filter(
+    (k) => (freqs.pre[k] ?? 0) < flu.rare_threshold && (freqs.post[k] ?? 0) >= flu.common_threshold,
+  );
+  // Decoys are the hard kind: seen before the cutoff, yet never took off.
+  const decoys = shuffled(
+    keys.filter((k) => (freqs.pre[k] ?? 0) > 0 && (freqs.pre[k] ?? 0) < flu.rare_threshold && (freqs.post[k] ?? 0) < 0.001),
+  );
+
+  const chosen: Pick[] = [];
+  const used = new Set<number>();
+  const take = (list: string[], count: number) => {
+    const out: Pick[] = [];
+    for (const k of list) {
+      const m = parse(k);
+      if (used.has(m.site) || !AA.includes(m.to) || m.from === m.to) continue;
+      used.add(m.site);
+      out.push(m);
+      if (out.length >= count) break;
+    }
+    return out;
+  };
+  const real = take(emerged, 12);
+  const control = take(decoys, real.length);
+  chosen.push(...real, ...control);
+  chosen.sort((a, b) => a.site - b.site);
+
+  const seq = ref.split("");
+  for (const c of chosen) seq[c.site - 1] = c.to;
+  const label = (c: Pick) => `${c.from}${c.site}${c.to}`;
+
+  return {
+    fasta:
+      `>influenza_replay ${chosen.length} substitutions, composition withheld\n` +
+      (seq.join("").match(/.{1,60}/g) ?? []).join("\n") +
+      "\n",
+    key: {
+      replay: true,
+      emergedAfterCutoff: real.map(label),
+      seenButDidNotSpread: control.map(label),
+      note:
+        `Retrospective replay. The first group were each below ${flu.rare_threshold * 100}% of training strains ` +
+        `before ${flu.boundary} and reached ${flu.common_threshold * 100}% or more afterwards; the second group ` +
+        "were seen before the cutoff and stayed rare. The outcomes come from the development holdout, so this " +
+        "demonstrates the time-machine test and is not a blind result. The model was fitted before the cutoff.",
+    },
+  };
+}
+
+export async function GET(request: Request) {
+  if (new URL(request.url).searchParams.get("pathogen") === "influenza") {
+    try {
+      return NextResponse.json(influenzaReplay());
+    } catch (e) {
+      return NextResponse.json(
+        { error: e instanceof Error ? e.message : "Could not build an influenza replay." },
+        { status: 503 },
+      );
+    }
+  }
   let bundle;
   try {
     bundle = loadBundle();

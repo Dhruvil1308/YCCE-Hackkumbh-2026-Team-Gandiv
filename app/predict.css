@@ -165,9 +165,12 @@
   border: 1px solid var(--line);
   background: var(--surface);
 }
+/* Derived from the theme's own surface so the row stays readable in both the
+   light and dark themes. A fixed pale fill left the flagged row, the one that
+   matters most, with light text on a near-white background in dark mode. */
 .pr-mut.is-threat {
-  border-color: #f0c9c9;
-  background: #fffafa;
+  border-color: color-mix(in srgb, #d04545 55%, var(--line));
+  background: color-mix(in srgb, #d04545 14%, var(--surface));
 }
 .pr-mut code {
   font-family: ui-monospace, Menlo, Consolas, monospace;

@@ -251,9 +251,16 @@ export type RecordAnalysis = {
 
 /** Full live path: FASTA text in, scored mutation calls out. */
 export function analyseFasta(b: Bundle, text: string): RecordAnalysis[] {
+  return analyseRecords(b, readRecords(text, b.reference.sequence));
+}
+
+/**
+ * Score records that already hold protein sequence. The API routes an upload
+ * to a pathogen first, then hands the matching records here.
+ */
+export function analyseRecords(b: Bundle, records: FastaRecord[]): RecordAnalysis[] {
   const ref = b.reference.sequence;
   const medRsa = medianRsa(b);
-  const records = readRecords(text, ref);
 
   return records.map((record) => {
     const a = align(ref, record.sequence);

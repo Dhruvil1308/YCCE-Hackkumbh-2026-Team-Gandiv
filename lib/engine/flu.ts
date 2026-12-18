@@ -60,6 +60,7 @@ export type FluBundle = {
     random_auroc: number;
     hard_auroc: number;
     hard_random_auroc: number;
+    hard_recent_rule_auroc: number;
     positives: number;
     candidates: number;
     tp: number;
