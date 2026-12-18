@@ -285,3 +285,38 @@ test("side-by-side evidence preserves the workspace and exports all ten pairs", 
     page.getByRole("button", { name: "Liver", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
 });
+
+test("presentation themes, organ focus and touch-friendly signal readings", async ({
+  page,
+}) => {
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  const art = page.locator(".body-art").first();
+  await expect(art).toHaveCSS("background-image", /atlas-dark\.png/);
+  await click("Switch to light theme");
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(art).toHaveCSS("background-image", /atlas\.png/);
+  await click("Switch to dark theme");
+  await page.setViewportSize({ width: 375, height: 812 });
+  const figure = page.locator(".figure");
+  const box = (await figure.boundingBox())!;
+  await figure.click({
+    position: { x: box.width * 0.5, y: box.height * 0.65 },
+  });
+  await expect(
+    page.getByRole("button", { name: "Liver", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  for (let i = 0; i < 4; i++) await click("Zoom in");
+  await expect(page.getByLabel("Zoom level")).toHaveText("200%");
+  await page.getByLabel("Organ", { exact: true }).selectOption("brain");
+  await expect(page.locator(".callout .label")).toHaveText("Brain");
+  await expect(page.locator(".callout .label")).toBeInViewport({ ratio: 1 });
+  await click("Reset view");
+  await expect(page.locator(".callout")).toHaveCount(5);
+  const values = page.locator(".legend strong");
+  await expect(values).toHaveCount(2);
+  const original = await values.allTextContents();
+  await page.getByLabel("Simulation day").press("End");
+  await expect(values.first()).not.toHaveText(original[0]);
+  await expect(values.last()).not.toHaveText(original[1]);
+});

@@ -25,6 +25,8 @@ import {
   Layers,
   LockKeyhole,
   MonitorCheck,
+  Sun,
+  Moon,
 } from "lucide-react";
 import { organs, organKeys, type Organ, timeline } from "../lib/evidence";
 import {
@@ -55,6 +57,34 @@ const titles = {
 };
 type Modal = keyof typeof titles;
 
+function ThemeSwitch() {
+  const [dark, setDark] = useState(true);
+  useEffect(() => {
+    setDark(document.documentElement.dataset.theme === "dark");
+  }, []);
+  const name = dark ? "Switch to light theme" : "Switch to dark theme";
+  function toggle() {
+    const next = dark ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    setDark(!dark);
+    try {
+      localStorage.setItem("pathoshield.appearance", next);
+    } catch {
+      /* A private window may disable storage. */
+    }
+  }
+  return (
+    <button
+      onClick={toggle}
+      title={name}
+      aria-label={name}
+      className="square theme-switch"
+    >
+      <Sun />
+      <Moon />
+    </button>
+  );
+}
 function Library({
   selected,
   open,
@@ -314,6 +344,7 @@ export default function Home() {
               <MonitorCheck />
               <span>Demo check</span>
             </button>
+            <ThemeSwitch />
             <button
               className="square"
               title="Workspace guide"

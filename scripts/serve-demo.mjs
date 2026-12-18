@@ -35,6 +35,7 @@ try {
     "index.html",
     "icon.svg",
     "atlas.png",
+    "atlas-dark.png",
     "organ-icons.png",
   ]) {
     if (!manifest?.[required]) throw Error("Missing entry for " + required);

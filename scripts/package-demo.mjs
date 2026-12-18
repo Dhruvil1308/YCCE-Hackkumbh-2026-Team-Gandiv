@@ -23,6 +23,7 @@ try {
     "tsconfig.json",
     "package.json",
     "public/atlas.png",
+    "public/atlas-dark.png",
     "public/organ-icons.png",
   ]) {
     cpSync(path, join(root, path), { recursive: true });
@@ -58,6 +59,7 @@ try {
     "index.html",
     "icon.svg",
     "atlas.png",
+    "atlas-dark.png",
     "organ-icons.png",
   ]) {
     if (!manifest[required]) throw Error("Missing asset " + required);

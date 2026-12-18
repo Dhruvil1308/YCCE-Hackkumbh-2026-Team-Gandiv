@@ -21,7 +21,7 @@ import { Dialog } from "./common";
 
 const sx = (n: number) => (n * 1000) / days;
 const sy = (n: number) => 200 - 200 * n;
-const colors = ["#7646f5", "#12b4a4"];
+const colors = ["var(--signal)", "var(--response)"];
 function Plot({
   day,
   settings,
@@ -146,7 +146,7 @@ function Plot({
           {value.map((v, i) => (
             <div key={i}>
               <span className="key" style={{ background: colors[i] }} />
-              {i ? "Response" : "Infection"} {Math.round(v * 100)}%
+              {i ? "Response" : "Infection"} {(v * 100).toFixed(1)}%
             </div>
           ))}
         </div>
@@ -306,6 +306,7 @@ function Comparison({
   );
 }
 export default function Simulation({ day, change, settings, update }: Props) {
+  const [signal, response] = curves(day, settings);
   const [compare, setCompare] = useState(false);
   const [show, setShow] = useState(false);
   const [speed, setSpeed] = useState(1);
@@ -356,11 +357,11 @@ export default function Simulation({ day, change, settings, update }: Props) {
       <div className="legend">
         <span>
           <i className="key" />
-          Infection signal
+          Infection signal <strong>{(signal * 100).toFixed(1)}%</strong>
         </span>
         <span>
           <i className="key" />
-          Immune response
+          Immune response <strong>{(response * 100).toFixed(1)}%</strong>
         </span>
         <button
           title="Compare timelines"

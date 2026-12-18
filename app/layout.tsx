@@ -1,4 +1,5 @@
 import "./globals.css";
+import "./appearance.css";
 import "@fontsource-variable/inter";
 import type { Metadata } from "next";
 
@@ -9,7 +10,14 @@ export const metadata: Metadata = {
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" data-theme="dark" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(localStorage.getItem("pathoshield.appearance")==="light")document.documentElement.dataset.theme="light"}catch{}`,
+          }}
+        />
+      </head>
       <body>{children}</body>
     </html>
   );

@@ -23,6 +23,7 @@ function demo(t) {
     "index.html",
     "icon.svg",
     "atlas.png",
+    "atlas-dark.png",
     "organ-icons.png",
   ]) {
     writeFileSync(join(cwd, "site", name), name);
@@ -39,7 +40,7 @@ test("launcher checks assets and reports corrupt files without opening a port", 
       encoding: "utf8",
       timeout: 4000,
     });
-  assert.match(run("--check").stdout, /4 site files verified/);
+  assert.match(run("--check").stdout, /5 site files verified/);
   assert.match(run("65536").stderr, /Usage/);
   writeFileSync(join(cwd, "site", "atlas.png"), "changed");
   const result = run("--check");

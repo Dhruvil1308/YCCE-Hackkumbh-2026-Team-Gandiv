@@ -17,15 +17,17 @@ const checks = [
   {
     name: "Atlas and thumbnails",
     icon: Images,
-    pass: "Both illustrations loaded.",
+    pass: "All three illustrations loaded.",
     fail: "Re-extract the ZIP and check the site folder.",
     run: async () => {
       await Promise.all(
-        ["/atlas.png", "/organ-icons.png"].map(async (src) => {
-          const image = new Image();
-          image.src = src;
-          await image.decode();
-        }),
+        ["/atlas.png", "/atlas-dark.png", "/organ-icons.png"].map(
+          async (src) => {
+            const image = new Image();
+            image.src = src;
+            await image.decode();
+          },
+        ),
       );
       return true;
     },

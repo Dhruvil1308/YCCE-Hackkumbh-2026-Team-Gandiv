@@ -20,7 +20,7 @@ const pins: Record<Organ, [number, number, number, number]> = {
   nasal: [0.498, 0.17, 0.231, 0.222],
   lungs: [0.655, 0.453, 0.807, 0.379],
   liver: [0.394, 0.667, 0.207, 0.606],
-  gut: [0.566, 0.792, 0.79, 0.737],
+  gut: [0.566, 0.792, 0.79, 0.707],
 };
 const masks: Record<Organ, string> = {
   lungs:
@@ -52,78 +52,80 @@ function Diagram({ organ, select, zoom }: Props & { zoom: number }) {
   return (
     <div className="diagram" ref={ref}>
       <div
-        className="atlas-inner"
+        className="figure"
         style={{
-          transformOrigin: x(cx) + "% " + y(cy) + "%",
-          transform: "scale(" + zoom + ")",
+          width: width * 100 + "%",
+          height: height * 100 + "%",
+          top: top * 100 + "%",
+          transformOrigin: cx * 100 + "% " + cy * 100 + "%",
+          transform: "translateX(-50%) scale(" + zoom + ")",
         }}
       >
+        <div className="body-art" />
+        {organ !== "lungs" && (
+          <div className="body-art neutral" style={{ clipPath: masks.lungs }} />
+        )}
         <div
-          className="figure"
-          style={{
-            width: width * 100 + "%",
-            height: height * 100 + "%",
-            top: top * 100 + "%",
-          }}
-        >
-          <div className="body-art" />
-          {organ !== "lungs" && (
-            <div
-              className="body-art neutral"
-              style={{ clipPath: masks.lungs }}
-            />
-          )}
-          <div
-            className={"body-art highlight " + organ}
-            style={{ clipPath: masks[organ] }}
+          className={"body-art highlight " + organ}
+          style={{ clipPath: masks[organ] }}
+        />
+        {organKeys.map((key) => (
+          <button
+            key={key}
+            className="organ-region"
+            tabIndex={-1}
+            aria-label={"Focus " + organs[key].name}
+            onClick={() => select(key)}
+            style={{ clipPath: masks[key] }}
           />
-        </div>
-        {organKeys.map((key) => {
-          const [px, py, lx, ly] = pins[key];
-          const left = lx < 0.5,
-            active = organ === key;
-          const ax = x(px),
-            ay = y(py),
-            bx = lx * 100,
-            by = y(ly);
-          const knee =
-            ax +
-            (left ? -1 : 1) *
-              Math.min(Math.abs(ay - by) / ratio, Math.abs(bx - ax) * 0.55);
-          return (
-            <div
-              key={key}
-              className={
-                "callout " +
-                (active ? "selected " : "") +
-                (left ? "left" : "right")
-              }
-            >
-              <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-                <path
-                  d={`M${ax},${ay} L${knee},${by} H${bx}`}
-                  vectorEffect="non-scaling-stroke"
-                />
-              </svg>
-              <button
-                className="dot"
-                aria-label={"Select " + organs[key].name}
-                tabIndex={-1}
-                onClick={() => select(key)}
-                style={{ left: ax + "%", top: ay + "%" }}
-              />
-              <button
-                aria-pressed={active}
-                onClick={() => select(key)}
-                className="label"
-                style={{ left: bx + "%", top: by + "%" }}
-              >
-                {organs[key].name}
-              </button>
-            </div>
-          );
-        })}
+        ))}
       </div>
+      {organKeys.map((key) => {
+        if (zoom > 1 && organ !== key) return null;
+        const [px, py, lx, ly] = pins[key];
+        const left = lx < 0.5,
+          active = organ === key;
+        const ax = x(cx) + (x(px) - x(cx)) * zoom,
+          ay = y(cy) + (y(py) - y(cy)) * zoom,
+          bx = lx * 100,
+          by = y(ly);
+        const knee =
+          ax +
+          (left ? -1 : 1) *
+            Math.min(Math.abs(ay - by) / ratio, Math.abs(bx - ax) * 0.55);
+        return (
+          <div
+            key={key}
+            className={
+              "callout " +
+              (active ? "selected " : "") +
+              (left ? "left" : "right")
+            }
+          >
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+              <path
+                d={`M${ax},${ay} L${knee},${by} H${bx}`}
+                vectorEffect="non-scaling-stroke"
+              />
+            </svg>
+            <button
+              className="dot"
+              aria-label={"Select " + organs[key].name}
+              tabIndex={-1}
+              onClick={() => select(key)}
+              style={{ left: ax + "%", top: ay + "%" }}
+            />
+            <button
+              aria-pressed={active}
+              onClick={() => select(key)}
+              className="label"
+              style={{ left: bx + "%", top: by + "%" }}
+            >
+              {organs[key].name}
+            </button>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -139,10 +141,6 @@ export default function Atlas({ organ, select }: Props) {
     else panel.current?.showModal();
     setFull(!full);
   };
-  function change(key: Organ) {
-    if (!three && zoom > 1) setZoom(1);
-    select(key);
-  }
   function switchView(on: boolean) {
     setThree(on);
     isolate(false);
@@ -187,25 +185,25 @@ export default function Atlas({ organ, select }: Props) {
             />
           </Suspense>
         ) : (
-          <Diagram organ={organ} select={change} zoom={zoom} />
+          <Diagram organ={organ} select={select} zoom={zoom} />
         )}
         {three && (
-          <>
-            <button
-              className="isolate"
-              aria-pressed={solo}
-              onClick={() => {
-                isolate(!solo);
-                setZoom(1);
-              }}
-            >
-              <Focus />
-              {solo ? "Show body" : "Isolate organ"}
-            </button>
-            <span className="scale-readout" aria-label="Zoom level">
-              {Math.round(zoom * 100)}%
-            </span>
-          </>
+          <button
+            className="isolate"
+            aria-pressed={solo}
+            onClick={() => {
+              isolate(!solo);
+              setZoom(1);
+            }}
+          >
+            <Focus />
+            {solo ? "Show body" : "Isolate organ"}
+          </button>
+        )}
+        {(three || zoom !== 1) && (
+          <span className="scale-readout" aria-label="Zoom level">
+            {Math.round(zoom * 100)}%
+          </span>
         )}
         <div className="zoom">
           <button
@@ -244,7 +242,7 @@ export default function Atlas({ organ, select }: Props) {
             className="view-select"
             value={organ}
             aria-label="Organ"
-            onChange={(e) => change(e.target.value as Organ)}
+            onChange={(e) => select(e.target.value as Organ)}
           >
             {organKeys.map((key) => (
               <option key={key} value={key}>
