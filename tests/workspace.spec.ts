@@ -1,0 +1,41 @@
+import { test, expect } from "@playwright/test";
+
+test.beforeEach(async ({ page }) => {
+  page.on("pageerror", (error) => {
+    throw error;
+  });
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+});
+test("atlas, full screen, WebGL and evidence links", async ({ page }) => {
+  const click = async (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await click("Full screen");
+  await click("Brain");
+  await click("Zoom in");
+  await click("Reset view");
+  await page.keyboard.press("Escape");
+  await click("3D");
+  await expect(page.locator("canvas")).toBeVisible();
+  const canvas = page.locator("canvas");
+  const bounds = (await canvas.boundingBox())!;
+  await canvas.click({
+    position: {
+      x: bounds.width * 0.5 - bounds.height * 0.072,
+      y: bounds.height * 0.49,
+    },
+  });
+  await expect(page.getByLabel("Organ", { exact: true })).toHaveValue("lungs");
+  await click("Zoom in");
+  await click("Zoom out");
+  await canvas.press("ArrowRight");
+  await page.getByLabel("Organ", { exact: true }).selectOption("gut");
+  await click("View evidence");
+  await expect(page.getByRole("dialog").getByRole("link")).toHaveCount(2);
+  await click("Close");
+  await click("Evidence library");
+  await click("Variant timeline");
+  await page.getByRole("searchbox").fill("Delta");
+  await expect(page.getByRole("link")).toHaveCount(1);
+  await expect(page.getByRole("link")).toContainText("11 May 2021");
+});

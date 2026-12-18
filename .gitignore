@@ -1,0 +1,17 @@
+node_modules/
+.next/
+out/
+.env*
+*.tsbuildinfo
+next-env.d.ts
+test-results/
+playwright-report/
+*.log
+*.fasta
+*.fa
+*.fna
+*.faa
+*.fas
+*.ffn
+*.frn
+.DS_Store
