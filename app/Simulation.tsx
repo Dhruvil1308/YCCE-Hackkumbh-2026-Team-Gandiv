@@ -16,6 +16,7 @@ import {
   curves,
   defaults,
   days,
+  limits,
   type Settings,
 } from "../lib/workspace";
 import { Dialog } from "./common";
@@ -180,8 +181,8 @@ function Timing({ settings, update }: Pick<Props, "settings" | "update">) {
           </span>
           <input
             type="range"
-            min={i ? 0 : 3}
-            max={i ? 9 : 12}
+            min={limits[k][0]}
+            max={limits[k][1]}
             value={settings[k]}
             onChange={(e) => update({ ...settings, [k]: +e.target.value })}
           />

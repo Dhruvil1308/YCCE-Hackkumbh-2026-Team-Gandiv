@@ -605,6 +605,9 @@
 .db-info dt {
   color: var(--muted);
 }
+.db-info time {
+  white-space: nowrap;
+}
 .db-info dd {
   margin: 0;
   font-weight: 550;
@@ -650,4 +653,127 @@
     padding: 8px 5px;
     font-size: 12px;
   }
+}
+.history-actions,
+.history-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.history-actions {
+  flex-wrap: wrap;
+}
+.history-actions .btn {
+  flex: 1;
+}
+.history-preview {
+  padding: 18px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+.history-preview strong {
+  font-size: 17px;
+}
+.history-preview span,
+.history-preview small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.history-preview svg {
+  display: block;
+  width: 100%;
+  height: 102px;
+  margin: 15px 0 6px;
+  color: var(--purple);
+  background: repeating-linear-gradient(transparent 0 24%, var(--line) 24% 25%);
+}
+.history-preview dl {
+  padding-top: 15px;
+  margin-top: 15px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+}
+.history-check {
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--green);
+}
+@media (max-width: 540px) {
+  .history-actions {
+    width: 100%;
+    gap: 8px;
+  }
+  .weekly .history-actions .btn {
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+  .history-preview {
+    padding: 12px;
+  }
+  .history-preview dl {
+    gap: 9px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 420px), (max-height: 710px) {
+  .dialog-body:has(.history-preview) {
+    gap: 12px;
+    padding: 16px;
+  }
+  .history-preview svg {
+    height: 76px;
+    margin-block: 8px 4px;
+  }
+  .history-preview dd {
+    text-wrap: balance;
+  }
+}
+.csv-revisions {
+  display: grid;
+  gap: 9px;
+}
+.csv-revisions h3 svg,
+.csv-revisions a {
+  color: var(--purple);
+}
+.csv-revisions ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.csv-revisions li,
+.csv-revisions a,
+.csv-revisions li div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.csv-revisions li {
+  justify-content: space-between;
+  padding-block: 9px;
+  font-size: 13px;
+  border-block-start: 1px solid var(--border);
+}
+.csv-revisions li span {
+  color: var(--green);
+  background: var(--success);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 7px;
+  border-radius: 6px;
+}
+.csv-revisions a {
+  font: 600 12px monospace;
+  gap: 3px;
+  padding-block: 5px;
+}
+.csv-revisions a:hover {
+  text-decoration: underline;
+}
+.csv-revisions small {
+  color: var(--muted);
+  font-size: 12px;
 }

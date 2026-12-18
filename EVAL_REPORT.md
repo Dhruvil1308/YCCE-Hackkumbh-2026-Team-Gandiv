@@ -8,7 +8,7 @@ Team Gandiv · Dhruvil Prajapati (lead), Ansh Oza and Mihir Bhavsar<br>
 
 ## 2. Dataset and split hygiene
 
-Version `f98ef7f` bundles CDC influenza and hepatitis B summaries and separate WHO classification dates in `lib/evidence.ts` (5,290 bytes, linked sources). The display-only WHO India COVID-19 archive uses `dataset/india-weekly.csv` (2020–2023, 209 rows, 10,652 bytes). Tests used synthetic text. No blind or judge input was supplied for this check. Team-wide pre-stage access is unverified. There was no training, calibration, split, model selection or scored run. No scoring seeds apply.
+The prototype bundles historical observations and WHO classification dates in `lib/evidence.ts` (v0.1.0, 4,807 bytes). Each entry links to its source. Prisma imports `dataset/india-weekly.csv` (WHO, India, 2020–2023, 209 weekly rows, 10,652 bytes) into SQLite for historical display and exports. Each summary checks the CSV checksum and includes its matching Git revision when available. FASTA tests use synthetic text. No judge inputs were used in development here. There is no training, calibration, temporal split, blind evaluation or stochastic scoring. Browser checks retain aggregate lengths only.
 
 ## 3. Quantitative comparison
 
@@ -26,8 +26,10 @@ Version `f98ef7f` bundles CDC influenza and hepatitis B summaries and separate W
 
 ## 5. Hardware and runtime
 
-Core i5-12450H, Intel UHD and RTX 3050 Laptop, 15.6 GiB RAM, Node 24.14.1. One cold Node process took 85.8 ms including startup. The synthetic two-record format check took 0.30 ms inside it, with 66,084 KiB peak process RSS. All 23 unit tests and 23 portable Chrome tests passed. The ZIP ran with external browser traffic blocked. Physical airplane mode was untested. Source links require internet.
+Measured on two team machines. **Machine A** Core i5-12450H, Intel UHD and RTX 3050 Laptop, 15.6 GiB RAM, Node 24.14.1: cold Node process 85.8 ms including startup, synthetic two-record format check 0.30 ms, peak process RSS 66,084 KiB. **Machine B** Ryzen 5 7520U, 14.4 GiB RAM, Node 24.23.0: cold CLI format check 0.09 s including startup, peak RSS 66,780 KiB, no GPU needed.
+
+**Demo check** records the current browser, platform, available CPU, memory and graphics information, viewport, load time, bytes transferred and check timings, and counts external resources visible to the browser. Physical airplane mode was not tested. Citation links need internet.
 
 ## 6. Live demo reproducibility
 
-Run `npm run inspect -- path/to/input.fasta` to reproduce local format counts. Run `npm run verify:demo` with Node 24 and Chrome for software checks on local HEAD. The app’s **Demo check** reports the build revision and WHO CSV checksum. No command produces a scored judge result.
+Run `npm run inspect -- path/to/input.fasta` for record counts and lengths. **Demo check** exports the build commit, CSV checksum, WHO totals and software measurements. Run `npm run verify:demo` with Node 24 and Chrome to rebuild local HEAD and verify the portable ZIP. Neither command produces a competition score.

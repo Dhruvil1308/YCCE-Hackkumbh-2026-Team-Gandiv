@@ -1,7 +1,19 @@
 import { useEffect, useId, useMemo, useState } from "react";
-import { Database, Download, Flag, ChartSpline, Rows3 } from "lucide-react";
+import {
+  Database,
+  Download,
+  Flag,
+  ChartSpline,
+  Rows3,
+  FileDown,
+  ArrowUpRight,
+  GitCommitHorizontal,
+} from "lucide-react";
 
 import { Dialog } from "./common";
+import { csvLink, csvRevision, type BuildInfo } from "../lib/reproducibility";
+import HistoryExport from "./HistoryExport";
+import type { HistoryView } from "../lib/history-report";
 import {
   byYear,
   fraction,
@@ -26,6 +38,69 @@ const compact = (value: number) =>
       : String(value);
 const metricName = (metric: Metric) =>
   metric === "cases" ? "cases" : "deaths";
+
+const build: BuildInfo = JSON.parse(process.env.PATHOSHIELD_BUILD!);
+
+function DatasetRevisions({ digest }: { digest: string }) {
+  const history = build.csvHistory;
+  const current = csvRevision(build, digest);
+  return (
+    <section className="csv-revisions" aria-label="Dataset history">
+      <h3>
+        <GitCommitHorizontal />
+        Dataset history
+      </h3>
+      {build.csvSha256 !== digest ? (
+        <small role="alert">
+          The database checksum differs from the build. Run Demo check to verify
+          the records.
+        </small>
+      ) : !history?.revisions.length ? (
+        <small>
+          This build has no CSV history. Use the checksum above to identify the
+          extract.
+        </small>
+      ) : (
+        <>
+          {!current && (
+            <small>The local CSV differs from every included revision.</small>
+          )}
+          <ol>
+            {history.revisions.map((entry) => (
+              <li key={entry.commit}>
+                <div>
+                  <strong>{readableDate(entry.date)}</strong>
+                  {entry === current && <span>Current CSV</span>}
+                  <small>{format(entry.bytes)} bytes</small>
+                </div>
+                <a
+                  href={csvLink(entry.commit)}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={
+                    "View CSV at revision " +
+                    entry.commit.slice(0, 9) +
+                    " on GitHub"
+                  }
+                >
+                  {entry.commit.slice(0, 9)}
+                  <ArrowUpRight />
+                </a>
+              </li>
+            ))}
+          </ol>
+          <small>
+            {history.limited
+              ? "Only recent or locally available revisions are shown. "
+              : ""}
+            Dates show when the CSV was committed. GitHub links require
+            internet.
+          </small>
+        </>
+      )}
+    </section>
+  );
+}
 
 function DatabaseDetails({
   data,
@@ -58,7 +133,8 @@ function DatabaseDetails({
         </dd>
         <dt>Reporting dates</dt>
         <dd>
-          {data.firstDate} to {data.lastDate}
+          <time dateTime={data.firstDate}>{readableDate(data.firstDate)}</time>{" "}
+          to <time dateTime={data.lastDate}>{readableDate(data.lastDate)}</time>
         </dd>
         <dt>Weekly rows</dt>
         <dd>
@@ -68,6 +144,7 @@ function DatabaseDetails({
       <div className="db-digest">
         Source CSV · SHA-256<code>{data.sha256}</code>
       </div>
+      <DatasetRevisions digest={data.sha256} />
     </Dialog>
   );
 }
@@ -304,7 +381,8 @@ export default function WeeklyData({
   choose: (year: string) => void;
 }) {
   const [data, setData] = useState<Snapshot | null>(null);
-  const [everything, setEverything] = useState<Week[] | null>(null);
+  const [everything, setEverything] = useState<Snapshot | null>(null);
+  const [snapshot, setSnapshot] = useState<HistoryView | null>(null);
   const [metric, setMetric] = useState<Metric>("cases");
   const [log, setLog] = useState(false);
   const [cursor, inspect] = useState(0);
@@ -335,7 +413,7 @@ export default function WeeklyData({
       .then(([period, all]) => {
         if (controller.signal.aborted) return;
         setData(period);
-        setEverything((all ?? period).weeks);
+        setEverything(all ?? period);
         setLoading(false);
       })
       .catch(() => {
@@ -353,7 +431,7 @@ export default function WeeklyData({
     if (rows && summary) inspect(rows.indexOf(summary.peak));
   }, [rows, summary]);
   const years = useMemo(
-    () => (everything ? byYear(everything, metric) : null),
+    () => (everything ? byYear(everything.weeks, metric) : null),
     [everything, metric],
   );
 
@@ -367,7 +445,7 @@ export default function WeeklyData({
         </button>
       </div>
     );
-  if (!data || !rows || !summary || !years)
+  if (!data || !everything || !rows || !summary || !years)
     return <p role="status">Reading local SQLite data…</p>;
   return (
     <article className="card weekly" aria-busy={loading}>
@@ -389,14 +467,36 @@ export default function WeeklyData({
         {details && (
           <DatabaseDetails data={data} close={() => showDetails(false)} />
         )}
-        <a
-          className="btn primary"
-          href="/india-weekly.csv"
-          download="india-weekly.csv"
-        >
-          <Download />
-          Download full CSV
-        </a>
+        <div className="history-actions">
+          <a
+            className="btn"
+            href="/india-weekly.csv"
+            download="india-weekly.csv"
+          >
+            <Download />
+            Download full CSV
+          </a>
+          <button
+            className="btn primary"
+            disabled={loading}
+            onClick={() =>
+              setSnapshot({ year, metric, log, data, all: everything })
+            }
+          >
+            <FileDown />
+            Export summary
+          </button>
+        </div>
+        {snapshot && (
+          <HistoryExport
+            view={snapshot}
+            close={() => setSnapshot(null)}
+            refresh={() => {
+              setSnapshot(null);
+              reload((n) => n + 1);
+            }}
+          />
+        )}
       </div>
       <div className="row filters">
         <div className="seg">

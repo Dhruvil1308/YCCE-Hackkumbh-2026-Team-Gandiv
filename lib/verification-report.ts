@@ -1,4 +1,5 @@
 import type { VerificationRun } from "./reproducibility.ts";
+import { offlineSummary, runtimeSummary } from "./runtime.ts";
 
 const repository =
   "https://github.com/Dhruvil1308/YCCE-Hackkumbh-2026-Team-Gandiv";
@@ -6,7 +7,7 @@ const scope =
   "Software checks only. No predictive benchmark, blind evaluation or clinical assessment was performed.";
 
 export function verificationReport(run: VerificationRun) {
-  const { build, year, dataset, checks, elapsedMs, completedAt } = run;
+  const { build, year, dataset, checks, elapsedMs, completedAt, runtime } = run;
   const passed = checks.filter((check) => check.passed).length;
   const period = year || "All years";
   const portable = build.target === "portable";
@@ -35,6 +36,13 @@ export function verificationReport(run: VerificationRun) {
         "Built-in synthetic FASTA example only. No user uploads are used.",
     },
     build,
+    runtime: {
+      ...runtime,
+      summary: runtimeSummary(runtime),
+      locality: offlineSummary(runtime),
+      measured:
+        "Read from this browser when the checks finished. Load time is this page's own navigation timing.",
+    },
     results: {
       status:
         dataset && checks.length > 0 && passed === checks.length
@@ -201,7 +209,7 @@ export async function verificationPdf(report: Report) {
   );
   rule(329);
   results.checks.forEach((check, index) => {
-    const y = 353 + index * 37;
+    const y = 351 + index * 34;
     text(check.name, 40, y, 10, ink, "bold");
     doc.setFont("helvetica", "normal").setFontSize(9.5).setTextColor(gray);
     const lines = doc.splitTextToSize(check.detail, 242);
@@ -221,12 +229,12 @@ export async function verificationPdf(report: Report) {
     rule(y + 13);
   });
 
-  text("Build and source", 40, 544, 14, ink, "bold");
+  text("Build, source and runtime", 40, 530, 14, ink, "bold");
   link(
     "View repository",
     repository + (build.commit ? "/commit/" + build.commit : ""),
     483,
-    544,
+    530,
   );
   text(
     "App v" +
@@ -238,30 +246,42 @@ export async function verificationPdf(report: Report) {
       "    /    Tree   " +
       build.tree,
     40,
-    566,
+    550,
     10,
     gray,
   );
-  text("Commit", 40, 590, 10, ink, "bold");
-  text(build.commit ?? "Unavailable", 134, 590, 10, gray, "mono");
-  text("Build CSV", 40, 610, 10, ink, "bold");
-  text(
-    inputs.file + "    /    " + format(build.csvBytes) + " bytes",
-    134,
-    610,
-    10,
-    gray,
-  );
-  text("CSV SHA-256", 40, 630, 10, ink, "bold");
-  text(build.csvSha256, 134, 630, 10, gray, "mono");
-  rule(650);
-  text("Repeat the check", 40, 679, 14, ink, "bold");
-  text(reproduce.source + " " + reproduce.action, 40, 700, 10, gray);
-  doc.setFillColor("#F3F5FA").roundedRect(40, 713, 515, 32, 5, 5, "F");
-  text(reproduce.location, 52, 733, 10, gray, "bold");
-  text(reproduce.command, 170, 733, 11, violet, "mono");
-  rule(766);
-  text(inputs.sample, 40, 785, 9.5, gray);
-  text(report.scope, 40, 801, 9.5, gray);
+  const rows: [string, string, "normal" | "mono"][] = [
+    ["Commit", build.commit ?? "Unavailable", "mono"],
+    [
+      "Build CSV",
+      inputs.file + "    /    " + format(build.csvBytes) + " bytes",
+      "normal",
+    ],
+    ["CSV SHA-256", build.csvSha256, "mono"],
+    ["Ran on", report.runtime.summary, "normal"],
+    ["Graphics", report.runtime.graphics ?? "Not reported", "normal"],
+    ["Other origins", report.runtime.locality, "normal"],
+  ];
+  rows.forEach(([name, value, style], index) => {
+    const y = 572 + index * 18;
+    text(name, 40, y, 10, ink, "bold");
+    const size = style === "mono" ? 10 : 9.5;
+    // A long renderer name must not run past the margin; the JSON keeps it whole.
+    doc.setFont(style === "mono" ? "courier" : "helvetica", "normal");
+    doc.setFontSize(size);
+    let shown = value;
+    while (shown.length > 12 && doc.getTextWidth(shown) > right - 134)
+      shown = shown.slice(0, -4).trimEnd() + "…";
+    text(shown, 134, y, size, gray, style);
+  });
+  rule(694);
+  text("Repeat the check", 40, 717, 14, ink, "bold");
+  text(reproduce.source + " " + reproduce.action, 40, 736, 10, gray);
+  doc.setFillColor("#F3F5FA").roundedRect(40, 748, 515, 30, 5, 5, "F");
+  text(reproduce.location, 52, 767, 10, gray, "bold");
+  text(reproduce.command, 170, 767, 11, violet, "mono");
+  rule(792);
+  text(inputs.sample, 40, 809, 9.5, gray);
+  text(report.scope, 40, 824, 9.5, gray);
   return doc;
 }

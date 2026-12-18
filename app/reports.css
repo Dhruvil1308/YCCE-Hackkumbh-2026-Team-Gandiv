@@ -240,3 +240,98 @@ body:has(.toast .undo) button {
     width: 66px;
   }
 }
+
+/* Opt-in local storage: status, the control and what a saved copy holds. */
+.storage {
+  padding: 15px 18px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  margin-bottom: var(--gap);
+}
+.storage .row {
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.storage-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  color: var(--muted);
+  background: var(--soft);
+  border: 1px solid var(--border);
+}
+.storage.kept .storage-mark {
+  color: var(--green);
+  background: var(--success);
+  border-color: transparent;
+}
+.storage-mark svg {
+  width: 18px;
+  height: 18px;
+}
+.storage .row > div {
+  flex: 1;
+  min-width: 190px;
+}
+.storage strong {
+  display: block;
+  font-size: 14.5px;
+}
+.storage small {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.storage .btn {
+  white-space: nowrap;
+}
+.storage details {
+  margin-top: 13px;
+  border-top: 1px solid var(--line);
+  padding-top: 11px;
+}
+.storage summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 580;
+  color: var(--purple);
+}
+.storage dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 16px;
+  margin-top: 11px;
+  font-size: 12.5px;
+}
+.storage dt {
+  font-weight: 620;
+  white-space: nowrap;
+}
+.storage dd {
+  margin: 0;
+  color: var(--copy);
+}
+.report-head {
+  margin-bottom: 13px;
+}
+.report-head h2 {
+  font-size: 15px;
+  color: var(--muted);
+  font-weight: 580;
+}
+@media (max-width: 520px) {
+  .storage dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .storage dd {
+    margin-bottom: 8px;
+  }
+  .storage .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
