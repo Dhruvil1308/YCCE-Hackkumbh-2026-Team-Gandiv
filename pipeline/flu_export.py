@@ -13,8 +13,8 @@ Everything written here is derived from the TRAINING split and the model fitted
 on it. The test period contributes nothing to any exported number except the
 headline figures copied from evaluation.json for display.
 
-Writes cache/runtime/flu.json, cache/runtime/flu_tables.bin and
-tests/flu-parity.fixture.json.
+Writes public/model/flu.json, flu_tables.bin and flu_replay.json (served to the
+browser and the portable demo as /model/...) and tests/flu-parity.fixture.json.
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ import flu_eval as fe  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 FLU = ROOT / "cache" / "flu"
-OUT = ROOT / "cache" / "runtime"
+OUT = ROOT / "public" / "model"
 TESTS = ROOT / "tests"
 
 
@@ -207,6 +207,15 @@ def main() -> int:
     }
     (OUT / "flu.json").write_text(json.dumps(bundle, separators=(",", ":")), encoding="utf-8")
 
+    # The retrospective replay example needs the pre- and post-cutoff frequency
+    # tables. They are development-holdout outcomes and are labelled as such
+    # wherever the replay is shown; shipping them is what lets the browser build
+    # the example with no server.
+    freq = json.loads((FLU / "frequencies.json").read_text(encoding="utf-8"))
+    (OUT / "flu_replay.json").write_text(json.dumps(
+        {"boundary": str(boundary), "pre": freq["pre"], "post": freq["post"]},
+        separators=(",", ":")), encoding="utf-8")
+
     # --- parity fixture: what scikit-learn says, for the TypeScript tests ----
     rng = np.random.default_rng(2026)
     seen = np.flatnonzero(rare & (feat["f_all"] > 0))
@@ -232,8 +241,8 @@ def main() -> int:
     print(f"\ntrees {len(trees)}, flag threshold {threshold:.6f} "
           f"(top {flag_rate*100:.1f}% of {int(rare.sum()):,} rare candidates)")
     print(f"regions: {[(r['name'], r['from'], r['to']) for r in regions]}")
-    for name in ("flu.json", "flu_tables.bin"):
-        print(f"wrote cache/runtime/{name}  ({(OUT / name).stat().st_size:,} bytes)")
+    for name in ("flu.json", "flu_tables.bin", "flu_replay.json"):
+        print(f"wrote public/model/{name}  ({(OUT / name).stat().st_size:,} bytes)")
     print(f"wrote tests/flu-parity.fixture.json ({len(cases)} cases)")
     return 0
 

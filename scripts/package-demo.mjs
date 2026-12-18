@@ -27,6 +27,9 @@ try {
     "public/atlas-dark.png",
     "public/organ-icons.png",
     "public/anatomy.glb",
+    // The prediction runs in the browser from these files, so the static ZIP
+    // needs them: it has no server routes to fall back on.
+    "public/model",
   ]) {
     cpSync(path, join(root, path), { recursive: true });
   }

@@ -24,7 +24,7 @@ import sources  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SPIKE = ROOT / "cache" / "spike"
-OUT = ROOT / "cache" / "runtime"
+OUT = ROOT / "public" / "model"
 
 
 def main() -> int:
