@@ -4,11 +4,11 @@
 
 MED-02 / Predictive pathogen escape, host-entry and in-body tropism simulator<br>
 Team Gandiv · Dhruvil Prajapati (lead), Ansh Oza and Mihir Bhavsar<br>
-[Repository](https://github.com/Dhruvil1308/YCCE-Hackkumbh-2026-Team-Gandiv) · Run `npm ci && npm run demo` · Submission freeze pending.
+[Repository](https://github.com/Dhruvil1308/YCCE-Hackkumbh-2026-Team-Gandiv) · Run `npm ci && npm run demo` · No submission tag or frozen SHA yet.
 
 ## 2. Data and split hygiene
 
-The prototype bundles historical observations and WHO classification dates in [lib/evidence.ts](lib/evidence.ts) (v0.1.0, 3,738 bytes). Each entry links to its source. Tests use synthetic text only. No judge inputs were used in development here. There is no training, calibration, temporal split, blind evaluation or stochastic scoring. Browser checks retain aggregate lengths only.
+The prototype bundles historical observations and WHO classification dates in `lib/evidence.ts` (v0.1.0, 3,738 bytes). Each entry links to its source. Tests use synthetic text only. No judge inputs were used in development here. There is no training, calibration, temporal split, blind evaluation or stochastic scoring. Browser checks retain aggregate lengths only.
 
 ## 3. Mandatory comparisons
 
@@ -16,7 +16,9 @@ The prototype bundles historical observations and WHO classification dates in [l
 |---|---|---|---|---|
 | Temporal AUROC | Unmeasured | Beat random mutation baseline | N/A | No |
 | Temporal recall | Unmeasured | Beat random mutation baseline | N/A | No |
+| Organ mapping | Historical illustrations | Predict tissue involvement | N/A | No |
 | Organ kinetics | Illustrative curves | Mechanistic response check | N/A | No |
+| Conserved sites | Unavailable | Identify constrained sites | N/A | No |
 | Blind FASTA | Structure only | Separate threats from decoys | N/A | No |
 
 ## 4. Failure analysis
@@ -29,4 +31,4 @@ Ryzen 5 7520U, 14.4 GiB RAM, Node 24.23.0. One cold CLI format check on the buil
 
 ## 6. Reproduce the format check
 
-After installation, run `npm run inspect -- path/to/input.fasta`. This command returns record counts and lengths. It cannot reproduce a competition score.
+Run `npm run inspect -- path/to/input.fasta` for record counts and lengths. Run `npm run verify:demo` with Node 24 and Chrome to rebuild local HEAD, verify the portable ZIP and record the tested SHA, test totals and synthetic timing measurements. Neither command produces a competition score.

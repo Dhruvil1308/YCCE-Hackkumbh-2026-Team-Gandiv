@@ -37,7 +37,17 @@ Open **Demo check** in the top bar (the monitor icon on small screens). It decod
 4. Press play or scrub the response chart. Adjust timing in the sliders menu. Choose **Compare** to try a different response delay. Scrub the day slider to see differences, download both timelines as CSV or apply the adjusted settings. Both curves use a fictional scale independent of the file and selected organ.
 5. Export a one-page PDF or JSON with daily values. The Reports tab keeps summaries in memory until reload. File names, headers and raw sequences are excluded from downloads. Downloaded files remain on your device.
 
-## Verify
+## Verify a committed demo
+
+Run `npm run verify:demo` from the Git checkout with Node.js 24, npm and Chrome available. The command uses installed Google Chrome on Linux when available. Set `CHROME_CHANNEL=chrome` for another system with Chrome, or install Playwright Chromium with `npx playwright install chromium`.
+
+The command checks out local HEAD in a temporary directory, installs the lockfile dependencies, checks TypeScript, runs unit tests, packages the app and tests the extracted ZIP with external browser traffic blocked. Installation needs a populated npm cache or connectivity. Uncommitted files are excluded. No judge input is read.
+
+Each successful run creates a new directory under `release/verification/` with the tested ZIP, its SHA-256 checksum, the evaluation report, a Markdown summary and JSON measurements. Run `sha256sum -c SHA256SUMS` inside the result directory on Linux to check that the ZIP matches the one tested. Generated build identifiers, timestamps and runtime measurements can change between runs. This command never tags a commit or pushes to GitHub.
+
+These checks establish software behavior only. A passing run does not establish eligibility for MED-02.
+
+## Individual development checks
 
 ```bash
 npm run check

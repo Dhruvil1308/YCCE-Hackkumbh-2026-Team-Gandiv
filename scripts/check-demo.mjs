@@ -38,10 +38,23 @@ try {
     const url = ready.toString().match(/http:\/\/127\.0\.0\.1:\d+/)[0];
     const result = spawnSync(
       process.execPath,
-      ["node_modules/@playwright/test/cli.js", "test"],
+      [
+        "node_modules/@playwright/test/cli.js",
+        "test",
+        ...(process.env.DEMO_RESULTS
+          ? ["--reporter=list,json", "--forbid-only"]
+          : []),
+      ],
       {
         stdio: "inherit",
-        env: { ...process.env, BASE_URL: url, LOCAL_ONLY: "1" },
+        env: {
+          ...process.env,
+          BASE_URL: url,
+          LOCAL_ONLY: "1",
+          ...(process.env.DEMO_RESULTS
+            ? { PLAYWRIGHT_JSON_OUTPUT_FILE: process.env.DEMO_RESULTS }
+            : {}),
+        },
       },
     );
     process.exitCode = result.status ?? 1;
