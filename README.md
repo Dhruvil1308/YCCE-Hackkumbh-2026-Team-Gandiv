@@ -1,4 +1,16 @@
-# ![PathoShield AI | Team Gandiv | HackKumbh 2026 · MED-02](docs/guide-cover.png)
+<h1 align="center">Team Gandiv</h1>
+
+<p align="center">
+  <strong>Dhruvil Prajapati</strong> — Team Lead &nbsp;·&nbsp; <strong>Ansh Oza</strong> — Team Member
+</p>
+
+<h3 align="center">Predictive pathogen escape, host-entry and in-body tropism simulator</h3>
+
+<p align="center">
+  HackKumbh 2026 &nbsp;·&nbsp; MED-02 &nbsp;·&nbsp; Yeshwantrao Chavan College of Engineering, Nagpur
+</p>
+
+![PathoShield AI | Team Gandiv | HackKumbh 2026 · MED-02](docs/guide-cover.png)
 
 <p align="center">
   <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
