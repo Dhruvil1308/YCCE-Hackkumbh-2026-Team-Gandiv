@@ -52,6 +52,16 @@ def read_reference() -> tuple[str, str]:
     return header, seq
 
 
+def tile_starts(length: int) -> list[int]:
+    """Fewest window starts that cover the protein, overlapping at the end."""
+    if length <= WINDOW:
+        return [0]
+    starts = list(range(0, length - WINDOW + 1, WINDOW))
+    if starts[-1] != length - WINDOW:
+        starts.append(length - WINDOW)
+    return starts
+
+
 def window_for(pos: int, length: int) -> tuple[int, int]:
     """Half-open window of <=WINDOW residues centred on pos as far as possible."""
     if length <= WINDOW:
@@ -111,12 +121,22 @@ def main() -> int:
     t0 = time.time()
 
     if args.mode == "wt":
-        # One forward per window; each position is read from the window where
-        # it sits most centrally.
-        starts = sorted({window_for(p, L)[0] for p in range(L)})
+        # Tile the protein with the fewest overlapping windows that cover it,
+        # and read each position from the window where it sits most centrally.
+        # Centring per position would ask for 252 windows on spike to compute
+        # something 2 windows already contain.
+        starts = tile_starts(L)
         owner: dict[int, int] = {}
         for p in range(L):
-            owner[p] = window_for(p, L)[0]
+            best, best_margin = starts[0], -1
+            for s in starts:
+                if not (s <= p < min(s + WINDOW, L)):
+                    continue
+                e = min(s + WINDOW, L)
+                margin = min(p - s, e - 1 - p)
+                if margin > best_margin:
+                    best, best_margin = s, margin
+            owner[p] = best
         for s in starts:
             e = min(s + WINDOW, L)
             lg = logits_for(seq[s:e], None)

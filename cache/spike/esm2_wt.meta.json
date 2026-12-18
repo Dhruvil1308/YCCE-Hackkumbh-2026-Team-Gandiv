@@ -1,0 +1,13 @@
+{
+ "model": "esm2_t33_650M_UR50D",
+ "mode": "wt",
+ "window": 1022,
+ "seed": 1308,
+ "reference_header": "sp|P0DTC2|SPIKE_SARS2 Spike glycoprotein OS=Severe acute respiratory syndrome coronavirus 2 OX=2697049 GN=S PE=1 SV=1",
+ "length": 1273,
+ "alphabet": "ACDEFGHIKLMNPQRSTVWY",
+ "elapsed_seconds": 15.4,
+ "llr_min": -20.156522750854492,
+ "llr_max": 4.703632831573486,
+ "note": "llr[i][a] = log p(aa a at site i) - log p(wildtype at site i). Site index is 0-based; spike numbering is 1-based (add 1)."
+}

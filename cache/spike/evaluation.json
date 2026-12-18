@@ -1,0 +1,389 @@
+{
+ "task": {
+  "cutoff": "2021-11-01",
+  "train_window": [
+   "2019-12-01",
+   "2021-10-31"
+  ],
+  "holdout_window": [
+   "2021-11-01",
+   "2023-12-31"
+  ],
+  "positive_definition": {
+   "rare_before": 0.001,
+   "common_after": 0.05
+  },
+  "candidates": 24187,
+  "holdout_positives": 38,
+  "training_positives": 33
+ },
+ "seeds": [
+  1308,
+  2026,
+  7,
+  42,
+  99
+ ],
+ "esm_mode": "wt",
+ "results": {
+  "random_baseline": {
+   "auroc": 0.5136808541707076,
+   "auroc_sd": 0.022957277112622517,
+   "recall_at_100": 0.010526315789473684,
+   "precision_at_100": 0.004,
+   "site_recall_at_25": 0.023529411764705882,
+   "site_recall_at_50": 0.047058823529411764,
+   "site_recall_at_100": 0.09411764705882353,
+   "seeds": [
+    1308,
+    2026,
+    7,
+    42,
+    99
+   ]
+  },
+  "pathoshield_ensemble": {
+   "auroc": 0.7504996393007447,
+   "recall_at_50": 0.0,
+   "recall_at_100": 0.0,
+   "recall_at_200": 0.0,
+   "precision_at_100": 0.0,
+   "site_recall_at_25": 0.14705882352941177,
+   "site_recall_at_50": 0.23529411764705882,
+   "site_recall_at_100": 0.35294117647058826,
+   "terms": [
+    "esm_llr",
+    "rsa",
+    "ab_escape",
+    "dissimilarity",
+    "pre_entropy"
+   ],
+   "weights": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "fitted": false
+  },
+  "ablation_esm_llr_only": {
+   "auroc": 0.6314754234129778,
+   "recall_at_50": 0.0,
+   "recall_at_100": 0.0,
+   "recall_at_200": 0.0,
+   "precision_at_100": 0.0,
+   "site_recall_at_25": 0.0,
+   "site_recall_at_50": 0.0,
+   "site_recall_at_100": 0.029411764705882353
+  },
+  "ablation_rsa_only": {
+   "auroc": 0.6788686902149157,
+   "recall_at_50": 0.0,
+   "recall_at_100": 0.0,
+   "recall_at_200": 0.0,
+   "precision_at_100": 0.0,
+   "site_recall_at_25": 0.0,
+   "site_recall_at_50": 0.0,
+   "site_recall_at_100": 0.08823529411764706
+  },
+  "ablation_ab_escape_only": {
+   "auroc": 0.7258789183817135,
+   "recall_at_50": 0.05263157894736842,
+   "recall_at_100": 0.07894736842105263,
+   "recall_at_200": 0.10526315789473684,
+   "precision_at_100": 0.03,
+   "site_recall_at_25": 0.17647058823529413,
+   "site_recall_at_50": 0.3235294117647059,
+   "site_recall_at_100": 0.47058823529411764
+  },
+  "ablation_dissimilarity_only": {
+   "auroc": 0.42288391586444685,
+   "recall_at_50": 0.0,
+   "recall_at_100": 0.0,
+   "recall_at_200": 0.0,
+   "precision_at_100": 0.0,
+   "site_recall_at_25": 0.0,
+   "site_recall_at_50": 0.0,
+   "site_recall_at_100": 0.0
+  },
+  "ablation_pre_entropy_only": {
+   "auroc": 0.7223487515010973,
+   "recall_at_50": 0.0,
+   "recall_at_100": 0.02631578947368421,
+   "recall_at_200": 0.02631578947368421,
+   "precision_at_100": 0.01,
+   "site_recall_at_25": 0.08823529411764706,
+   "site_recall_at_50": 0.08823529411764706,
+   "site_recall_at_100": 0.20588235294117646
+  },
+  "ablation_ace2_proximity_only": {
+   "auroc": 0.7168826866536917,
+   "recall_at_50": 0.02631578947368421,
+   "recall_at_100": 0.02631578947368421,
+   "recall_at_200": 0.07894736842105263,
+   "precision_at_100": 0.01,
+   "site_recall_at_25": 0.20588235294117646,
+   "site_recall_at_50": 0.29411764705882354,
+   "site_recall_at_100": 0.4411764705882353
+  },
+  "ablation_dms_bind_only": {
+   "auroc": 0.4228043658776325,
+   "recall_at_50": 0.02631578947368421,
+   "recall_at_100": 0.07894736842105263,
+   "recall_at_200": 0.10526315789473684,
+   "precision_at_100": 0.03,
+   "site_recall_at_25": 0.17647058823529413,
+   "site_recall_at_50": 0.23529411764705882,
+   "site_recall_at_100": 0.3235294117647059
+  },
+  "without_esm_llr": {
+   "auroc": 0.7211762064899713,
+   "recall_at_100": 0.0
+  },
+  "without_rsa": {
+   "auroc": 0.7296488249486194,
+   "recall_at_100": 0.0
+  },
+  "without_ab_escape": {
+   "auroc": 0.6293624449960878,
+   "recall_at_100": 0.0
+  },
+  "without_dissimilarity": {
+   "auroc": 0.7998467845459439,
+   "recall_at_100": 0.0
+  },
+  "without_pre_entropy": {
+   "auroc": 0.7371592154845684,
+   "recall_at_100": 0.02631578947368421
+  },
+  "supervised_logistic": {
+   "auroc": 0.5334654807543519,
+   "recall_at_50": 0.0,
+   "recall_at_100": 0.02631578947368421,
+   "recall_at_200": 0.02631578947368421,
+   "precision_at_100": 0.01,
+   "site_recall_at_25": 0.08823529411764706,
+   "site_recall_at_50": 0.14705882352941177,
+   "site_recall_at_100": 0.17647058823529413,
+   "note": "fitted on 33 pre-cutoff positives; overfits, not used live",
+   "coef": {
+    "esm_llr": 0.5507972649120734,
+    "rsa": 0.25365120189866935,
+    "dissimilarity": 0.11662024478582471,
+    "charge_shift": -0.11201885439225094,
+    "hydropathy_shift": -0.32103344949429624,
+    "ab_escape": -0.3980432376498405,
+    "ace2_proximity": 0.8771753160469122,
+    "pre_entropy": 2.503227724832076,
+    "dms_bind": 1.8853389256476327,
+    "dms_expr": 0.9121755500212254,
+    "has_dms": -0.6164223580747678,
+    "has_escape": -0.49120149657868106
+   }
+  }
+ },
+ "top_ranked": [
+  {
+   "mutation": "452:D",
+   "score": 17.802026182607975,
+   "emerged": 0
+  },
+  {
+   "mutation": "452:C",
+   "score": 17.49172226807461,
+   "emerged": 0
+  },
+  {
+   "mutation": "452:E",
+   "score": 17.07289752475786,
+   "emerged": 0
+  },
+  {
+   "mutation": "452:N",
+   "score": 16.89747886658316,
+   "emerged": 0
+  },
+  {
+   "mutation": "452:G",
+   "score": 16.72030292194579,
+   "emerged": 0
+  },
+  {
+   "mutation": "452:S",
+   "score": 16.644200056958155,
+   "emerged": 0
+  },
+  {
+   "mutation": "452:K",
+   "score": 16.55650492628225,
+   "emerged": 0
+  },
+  {
+   "mutation": "452:R",
+   "score": 16.503121155447193,
+   "emerged": 0
+  },
+  {
+   "mutation": "452:Q",
+   "score": 16.002229575077056,
+   "emerged": 0
+  },
+  {
+   "mutation": "452:A",
+   "score": 15.781872653506682,
+   "emerged": 0
+  },
+  {
+   "mutation": "452:T",
+   "score": 15.768208934507163,
+   "emerged": 0
+  },
+  {
+   "mutation": "681:R",
+   "score": 15.720106669173251,
+   "emerged": 0
+  },
+  {
+   "mutation": "452:P",
+   "score": 15.617723864793831,
+   "emerged": 0
+  },
+  {
+   "mutation": "681:K",
+   "score": 15.611013977924676,
+   "emerged": 0
+  },
+  {
+   "mutation": "452:H",
+   "score": 15.359646271854807,
+   "emerged": 0
+  },
+  {
+   "mutation": "452:Y",
+   "score": 14.60588779227859,
+   "emerged": 0
+  },
+  {
+   "mutation": "681:D",
+   "score": 14.590858592614754,
+   "emerged": 0
+  },
+  {
+   "mutation": "452:V",
+   "score": 14.501261267110184,
+   "emerged": 0
+  },
+  {
+   "mutation": "452:W",
+   "score": 14.493605990325579,
+   "emerged": 0
+  },
+  {
+   "mutation": "681:N",
+   "score": 14.4540108607382,
+   "emerged": 0
+  },
+  {
+   "mutation": "681:L",
+   "score": 14.384295006709248,
+   "emerged": 0
+  },
+  {
+   "mutation": "681:S",
+   "score": 14.371284416720474,
+   "emerged": 0
+  },
+  {
+   "mutation": "681:E",
+   "score": 14.364526284708587,
+   "emerged": 0
+  },
+  {
+   "mutation": "452:F",
+   "score": 14.246372534726152,
+   "emerged": 0
+  },
+  {
+   "mutation": "681:F",
+   "score": 14.144315116391011,
+   "emerged": 0
+  },
+  {
+   "mutation": "681:I",
+   "score": 14.11256276133157,
+   "emerged": 0
+  },
+  {
+   "mutation": "681:Y",
+   "score": 13.984900458937204,
+   "emerged": 0
+  },
+  {
+   "mutation": "681:W",
+   "score": 13.964305507630423,
+   "emerged": 0
+  },
+  {
+   "mutation": "681:Q",
+   "score": 13.954226284932295,
+   "emerged": 0
+  },
+  {
+   "mutation": "681:V",
+   "score": 13.852326198538458,
+   "emerged": 0
+  },
+  {
+   "mutation": "681:H",
+   "score": 13.849427750634609,
+   "emerged": 0
+  },
+  {
+   "mutation": "681:C",
+   "score": 13.842453777822815,
+   "emerged": 0
+  },
+  {
+   "mutation": "452:I",
+   "score": 13.835029638449043,
+   "emerged": 0
+  },
+  {
+   "mutation": "681:T",
+   "score": 13.625901901898963,
+   "emerged": 0
+  },
+  {
+   "mutation": "452:M",
+   "score": 13.5492479299399,
+   "emerged": 0
+  },
+  {
+   "mutation": "417:C",
+   "score": 13.44553484599685,
+   "emerged": 0
+  },
+  {
+   "mutation": "681:M",
+   "score": 13.360329951594272,
+   "emerged": 0
+  },
+  {
+   "mutation": "681:G",
+   "score": 13.298979858775247,
+   "emerged": 0
+  },
+  {
+   "mutation": "681:A",
+   "score": 12.996376187390679,
+   "emerged": 0
+  },
+  {
+   "mutation": "142:R",
+   "score": 12.834037478792087,
+   "emerged": 0
+  }
+ ],
+ "holdout_positives_in_top_200": []
+}
