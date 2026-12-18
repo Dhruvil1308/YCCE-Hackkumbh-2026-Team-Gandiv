@@ -2,15 +2,38 @@ import { parseWeeklyCsv } from "./india.ts";
 import type { RuntimeFacts } from "./runtime.ts";
 import { reportingYears, type WeeklyData } from "./weekly.ts";
 
+export type CsvRevision = {
+  commit: string;
+  date: string;
+  bytes: number;
+  sha256: string;
+};
+
 export type BuildInfo = {
   version: string;
   target: "next" | "portable";
   buildNode: string;
   commit: string | null;
-  tree: "clean" | "modified" | "unavailable";
+  tree: "clean" | "modified" | "development" | "unavailable";
+  csvHistory: { limited: boolean; revisions: CsvRevision[] } | null;
   csvBytes: number;
   csvSha256: string;
 };
+
+export function csvRevision(build: BuildInfo, sha256: string) {
+  if (build.csvSha256 !== sha256) return null;
+  return (
+    build.csvHistory?.revisions.find((row) => row.sha256 === sha256) ?? null
+  );
+}
+
+export function csvLink(commit: string) {
+  return (
+    "https://github.com/Dhruvil1308/YCCE-Hackkumbh-2026-Team-Gandiv/blob/" +
+    commit +
+    "/dataset/india-weekly.csv"
+  );
+}
 
 export type VerifiedDataset = {
   driver: WeeklyData["driver"];

@@ -41,6 +41,12 @@ In **Evidence library → Dataset**, select a reporting year or all years, choos
 
 The one-page PDF contains the selected weekly trend, totals, the peak week for the chosen measure, a comparison across all four years, and source and build details. JSON adds the selected weekly rows. Both formats use the same verified snapshot. The log chart uses `log(1 + count)` to include zero weeks. Displayed counts stay in their original units. Uploads, workspace settings and device details are excluded. Historical summaries download directly and stay separate from saved workspace reports.
 
+### Trace the dataset version
+
+Open **Dataset → Database details → Dataset history**. The build includes up to eight recent CSV revisions on the Git first-parent history. Each entry shows the commit date, byte count and a link to the file at that commit. Dates in the list describe repository changes. The reporting period comes from the dates in the CSV.
+
+**Current CSV** marks the newest included revision whose SHA-256 matches both the built file and the database metadata. The historical PDF and JSON record this revision separately from the application commit. If no revision matches, the checksum still identifies the data. Builds without Git show no history. Shallow checkouts may show only a partial history. The portable ZIP includes the same list offline. Following a GitHub link requires internet.
+
 ## Portable stage demo
 
 Run `npm run portable` after installation to create `release/PathoShield-demo.zip`. Copy the ZIP to the stage laptop, extract it, and run `node start.mjs --open` inside the extracted folder. The launcher opens the local address in your browser and prints it in the terminal. It chooses a free port if 3001 is busy. Use `node start.mjs 3200` to request a fixed port, or `node start.mjs --check` to verify the archive contents without starting the server. Stop the server with Ctrl+C.
@@ -55,7 +61,7 @@ Open **Demo check** in the top bar (the monitor icon on small screens). It runs 
 
 **Reproducibility** starts with the reporting year selected in **Evidence library → Dataset**. Change **Report period** to rerun the checks for all years or one year without changing the library. Weekly totals are sums by reporting date. The app compares every week and both counts against the CSV, checks its SHA-256 against the build and database, and independently verifies the selected year's query. A failed data check hides the totals. Use localhost or HTTPS for SHA-256 support. If the database is out of sync, run `npm run db:setup` or re-extract the ZIP, then choose **Run again**.
 
-Expand the revision to see the full build commit, source file size, SHA-256 and build-time Node version. A modified checkout can include work outside that commit. A build made without Git displays an unavailable revision. Neither state establishes a submission freeze. Elapsed times are browser measurements rounded to milliseconds. Concurrent check times overlap.
+Expand the revision to see the full build commit, source file size, SHA-256 and build-time Node version. A modified checkout can include work outside that commit. A build made without Git displays an unavailable revision. A development server labels the checkout as development because live edits can change after startup. Only a separate submission tag establishes a freeze. Elapsed times are browser measurements rounded to milliseconds. Concurrent check times overlap.
 
 ### Download verification results
 

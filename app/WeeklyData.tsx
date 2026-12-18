@@ -6,9 +6,12 @@ import {
   ChartSpline,
   Rows3,
   FileDown,
+  ArrowUpRight,
+  GitCommitHorizontal,
 } from "lucide-react";
 
 import { Dialog } from "./common";
+import { csvLink, csvRevision, type BuildInfo } from "../lib/reproducibility";
 import HistoryExport from "./HistoryExport";
 import type { HistoryView } from "../lib/history-report";
 import {
@@ -35,6 +38,69 @@ const compact = (value: number) =>
       : String(value);
 const metricName = (metric: Metric) =>
   metric === "cases" ? "cases" : "deaths";
+
+const build: BuildInfo = JSON.parse(process.env.PATHOSHIELD_BUILD!);
+
+function DatasetRevisions({ digest }: { digest: string }) {
+  const history = build.csvHistory;
+  const current = csvRevision(build, digest);
+  return (
+    <section className="csv-revisions" aria-label="Dataset history">
+      <h3>
+        <GitCommitHorizontal />
+        Dataset history
+      </h3>
+      {build.csvSha256 !== digest ? (
+        <small role="alert">
+          The database checksum differs from the build. Run Demo check to verify
+          the records.
+        </small>
+      ) : !history?.revisions.length ? (
+        <small>
+          This build has no CSV history. Use the checksum above to identify the
+          extract.
+        </small>
+      ) : (
+        <>
+          {!current && (
+            <small>The local CSV differs from every included revision.</small>
+          )}
+          <ol>
+            {history.revisions.map((entry) => (
+              <li key={entry.commit}>
+                <div>
+                  <strong>{readableDate(entry.date)}</strong>
+                  {entry === current && <span>Current CSV</span>}
+                  <small>{format(entry.bytes)} bytes</small>
+                </div>
+                <a
+                  href={csvLink(entry.commit)}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={
+                    "View CSV at revision " +
+                    entry.commit.slice(0, 9) +
+                    " on GitHub"
+                  }
+                >
+                  {entry.commit.slice(0, 9)}
+                  <ArrowUpRight />
+                </a>
+              </li>
+            ))}
+          </ol>
+          <small>
+            {history.limited
+              ? "Only recent or locally available revisions are shown. "
+              : ""}
+            Dates show when the CSV was committed. GitHub links require
+            internet.
+          </small>
+        </>
+      )}
+    </section>
+  );
+}
 
 function DatabaseDetails({
   data,
@@ -67,7 +133,8 @@ function DatabaseDetails({
         </dd>
         <dt>Reporting dates</dt>
         <dd>
-          {data.firstDate} to {data.lastDate}
+          <time dateTime={data.firstDate}>{readableDate(data.firstDate)}</time>{" "}
+          to <time dateTime={data.lastDate}>{readableDate(data.lastDate)}</time>
         </dd>
         <dt>Weekly rows</dt>
         <dd>
@@ -77,6 +144,7 @@ function DatabaseDetails({
       <div className="db-digest">
         Source CSV · SHA-256<code>{data.sha256}</code>
       </div>
+      <DatasetRevisions digest={data.sha256} />
     </Dialog>
   );
 }

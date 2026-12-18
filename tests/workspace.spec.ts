@@ -957,3 +957,42 @@ test("historical summary blocks mismatched data and recovers after refresh", asy
   await expect(modal).toContainText("209 weeks verified");
   await expect(modal).toContainText("45,013,172");
 });
+
+test("database details and historical downloads identify the same CSV revision", async ({
+  page,
+}) => {
+  await page.goto("/#dataset");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Database details").click();
+  const history = page.getByRole("region", { name: "Dataset history" });
+  await expect(history).toBeVisible();
+  const current = history.locator("li").filter({ hasText: "Current CSV" });
+  if (process.env.EXPECTED_BUILD_COMMIT) await expect(current).toHaveCount(1);
+  const href = (await current.count())
+    ? await current.getByRole("link").getAttribute("href")
+    : null;
+  if (href)
+    expect(href).toMatch(/\/blob\/[0-9a-f]{40}\/dataset\/india-weekly\.csv$/);
+  await page.setViewportSize({ width: 320, height: 740 });
+  expect(
+    await page
+      .getByRole("dialog")
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBeTruthy();
+  await button("Close").click();
+  await button("Export summary").click();
+  const file = page.waitForEvent("download");
+  await button("Download JSON").click();
+  const report = JSON.parse(await readFile(await (await file).path(), "utf8"));
+  if (href) {
+    expect(href).toContain("/blob/" + report.source.revision.commit + "/");
+    expect(report.source.revision.sha256).toBe(report.source.sha256);
+    expect(report.source.revision.bytes).toBe(report.source.bytes);
+  } else expect(report.source.revision).toBeNull();
+  const pdf = page.waitForEvent("download");
+  await button("Download PDF").click();
+  expect(await readFile(await (await pdf).path(), "latin1")).toContain(
+    href ?? "No matching revision available",
+  );
+});

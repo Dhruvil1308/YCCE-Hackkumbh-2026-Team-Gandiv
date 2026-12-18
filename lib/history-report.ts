@@ -1,5 +1,10 @@
 import { readableDate } from "./evidence.ts";
-import { verifyWeeks, type BuildInfo } from "./reproducibility.ts";
+import {
+  verifyWeeks,
+  csvRevision,
+  csvLink,
+  type BuildInfo,
+} from "./reproducibility.ts";
 import {
   byYear,
   fraction,
@@ -64,6 +69,7 @@ export async function historyReport(
       license: "CC BY 4.0",
       licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
       file: "dataset/india-weekly.csv",
+      revision: csvRevision(build, data.sha256),
       sha256: build.csvSha256,
       bytes: build.csvBytes,
     },
@@ -226,7 +232,7 @@ export async function historyPdf(report: HistoryReport) {
   label(report.method, 40, 630, 10, gray);
   label(report.limitation, 40, 648, 10, gray);
 
-  label("Source and verification", 40, 684, 13, ink, true);
+  label("Source and verification", 40, 676, 13, ink, true);
   label(source.publisher, 40, 705, 10, violet, true);
   doc.link(40, 694, doc.getTextWidth(source.publisher), 15, {
     url: source.url,
@@ -244,12 +250,21 @@ export async function historyPdf(report: HistoryReport) {
     false,
     "right",
   );
-  label("CSV SHA-256", 40, 727, 9, gray, true);
-  label("App commit", 40, 745, 9, gray, true);
+  label("CSV SHA-256", 40, 723, 9, gray, true);
+  label("CSV revision", 40, 740, 9, gray, true);
+  label("App commit", 40, 757, 9, gray, true);
   doc.setFont("courier", "normal").setFontSize(9.5).setTextColor(ink);
-  doc.text(source.sha256, 123, 727);
-  doc.text((build.commit ?? "Unknown") + " (" + build.tree + ")", 123, 745);
-  rule(766);
+  doc.text(source.sha256, 123, 723);
+  if (source.revision) {
+    const { commit, date } = source.revision;
+    doc.setTextColor(violet).text(commit + " (" + date + ")", 123, 740);
+    doc.link(123, 730, doc.getTextWidth(commit), 13, { url: csvLink(commit) });
+    doc.setTextColor(ink);
+  } else {
+    doc.text("No matching revision available", 123, 740);
+  }
+  doc.text((build.commit ?? "Unknown") + " (" + build.tree + ")", 123, 757);
+  rule(769);
   label(
     summary.totalWeeks +
       " weeks checked against the source CSV   /   " +
