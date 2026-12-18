@@ -19,7 +19,7 @@ Open [the workspace](http://127.0.0.1:3001). After the first build, restart with
 
 ## SQLite and Prisma
 
-In **Evidence library → Dataset**, change the year to query SQLite. **Database details** shows the data source, the query driver, the date range, the number of weeks selected and the original CSV checksum. The download button always gives the complete source CSV.
+In **Evidence library → Dataset**, change the year to query SQLite. **Database details** shows the data source, the query driver, the date range, the number of weeks selected and the original CSV checksum. **Download full CSV** always gives the complete source CSV.
 
 | Component | Role |
 |---|---|
@@ -34,6 +34,12 @@ The development and production builds run database setup automatically. After `n
 The Next.js app serves [all weeks](http://127.0.0.1:3001/api/weekly) or [one year](http://127.0.0.1:3001/api/weekly?year=2021). Requests can specify a single reporting year from 2020 through 2023. The API accepts no uploads or edits. FASTA contents, search text and report history stay outside the database.
 
 The ZIP build creates a separate database with Prisma using only the public CSV and committed migrations. The portable launcher checks its checksum, then runs the same year queries with Node’s built-in read-only SQLite driver. Keep `pathoshield.db` and `weekly.ts` next to `start.mjs`. No Prisma installation is needed on the stage laptop.
+
+## Export a historical summary
+
+In **Evidence library → Dataset**, select a reporting year or all years, choose cases or deaths and set the scale. Select **Export summary**. The preview verifies the rows shown on the dashboard and all four comparison years against the local WHO CSV and its build checksum. If verification fails, downloads are withheld. Use **Refresh data** to reload SQLite and reopen the preview.
+
+The one-page PDF contains the selected weekly trend, totals, the peak week for the chosen measure, a comparison across all four years, and source and build details. JSON adds the selected weekly rows. Both formats use the same verified snapshot. The log chart uses `log(1 + count)` to include zero weeks. Displayed counts stay in their original units. Uploads, workspace settings and device details are excluded. Historical summaries download directly and stay separate from saved workspace reports.
 
 ## Portable stage demo
 

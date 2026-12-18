@@ -879,3 +879,81 @@ test("every report can be cleared at once and brought back", async ({
   await click("Undo");
   await expect(page.getByRole("article")).toHaveCount(2);
 });
+
+test("historical summary carries the filtered trend, totals and comparison into both downloads", async ({
+  page,
+}) => {
+  await page.goto("/#dataset");
+  await page.getByLabel("Reporting year").selectOption("2021");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await click("Deaths");
+  await click("Log scale");
+  await click("Export summary");
+  const modal = page.getByRole("dialog", { name: "Historical summary" });
+  await expect(modal).toContainText("209 weeks verified");
+  await expect(modal).toContainText("28,982 · 23 May 2021");
+  await expect(modal).toContainText("Log scale");
+  await page.setViewportSize({ width: 320, height: 750 });
+  expect(
+    await modal.evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBeTruthy();
+  const event = page.waitForEvent("download");
+  await click("Download JSON");
+  const download = await event;
+  expect(download.suggestedFilename()).toBe(
+    "PathoShield-India-2021-deaths-log.json",
+  );
+  const report = JSON.parse(await readFile(await download.path(), "utf8"));
+  expect(report).toMatchObject({
+    period: "2021",
+    metric: "deaths",
+    scale: "Log scale",
+    summary: {
+      cases: 24598952,
+      deaths: 332060,
+      weeks: 52,
+      peak: { count: 28982, date: "2021-05-23" },
+    },
+  });
+  expect(report.rows).toHaveLength(52);
+  expect(report.comparison).toHaveLength(4);
+  expect(report.comparison[1].peak).toEqual(report.summary.peak);
+  const file = page.waitForEvent("download");
+  await click("Download PDF");
+  const pdf = await readFile(await (await file).path(), "latin1");
+  for (const value of [
+    "24,598,952",
+    "332,060",
+    "28,982",
+    "23 May 2021",
+    "Weekly reported deaths",
+    "Log scale",
+    report.source.sha256,
+  ])
+    expect(pdf).toContain(value);
+  expect(pdf.match(/\/Type \/Page\b/g)).toHaveLength(1);
+});
+test("historical summary blocks mismatched data and recovers after refresh", async ({
+  page,
+}) => {
+  await page.route("**/api/weekly", async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    data.weeks[0].cases += 1;
+    await route.fulfill({ response, json: data });
+  });
+  await page.goto("/#dataset");
+  const open = page.getByRole("button", { name: "Export summary" });
+  await open.click();
+  const modal = page.getByRole("dialog");
+  await expect(modal.getByRole("alert")).toContainText("Could not verify");
+  await expect(modal.getByText("Download PDF")).toHaveCount(0);
+  await expect(modal.getByText("Download JSON")).toHaveCount(0);
+  await page.unroute("**/api/weekly");
+  await modal.getByText("Refresh data").click();
+  await expect(page.locator(".weekly-stats")).toContainText("45,013,172");
+  await open.click();
+  await expect(modal).toContainText("209 weeks verified");
+  await expect(modal).toContainText("45,013,172");
+});

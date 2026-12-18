@@ -1,7 +1,16 @@
 import { useEffect, useId, useMemo, useState } from "react";
-import { Database, Download, Flag, ChartSpline, Rows3 } from "lucide-react";
+import {
+  Database,
+  Download,
+  Flag,
+  ChartSpline,
+  Rows3,
+  FileDown,
+} from "lucide-react";
 
 import { Dialog } from "./common";
+import HistoryExport from "./HistoryExport";
+import type { HistoryView } from "../lib/history-report";
 import {
   byYear,
   fraction,
@@ -304,7 +313,8 @@ export default function WeeklyData({
   choose: (year: string) => void;
 }) {
   const [data, setData] = useState<Snapshot | null>(null);
-  const [everything, setEverything] = useState<Week[] | null>(null);
+  const [everything, setEverything] = useState<Snapshot | null>(null);
+  const [snapshot, setSnapshot] = useState<HistoryView | null>(null);
   const [metric, setMetric] = useState<Metric>("cases");
   const [log, setLog] = useState(false);
   const [cursor, inspect] = useState(0);
@@ -335,7 +345,7 @@ export default function WeeklyData({
       .then(([period, all]) => {
         if (controller.signal.aborted) return;
         setData(period);
-        setEverything((all ?? period).weeks);
+        setEverything(all ?? period);
         setLoading(false);
       })
       .catch(() => {
@@ -353,7 +363,7 @@ export default function WeeklyData({
     if (rows && summary) inspect(rows.indexOf(summary.peak));
   }, [rows, summary]);
   const years = useMemo(
-    () => (everything ? byYear(everything, metric) : null),
+    () => (everything ? byYear(everything.weeks, metric) : null),
     [everything, metric],
   );
 
@@ -367,7 +377,7 @@ export default function WeeklyData({
         </button>
       </div>
     );
-  if (!data || !rows || !summary || !years)
+  if (!data || !everything || !rows || !summary || !years)
     return <p role="status">Reading local SQLite data…</p>;
   return (
     <article className="card weekly" aria-busy={loading}>
@@ -389,14 +399,36 @@ export default function WeeklyData({
         {details && (
           <DatabaseDetails data={data} close={() => showDetails(false)} />
         )}
-        <a
-          className="btn primary"
-          href="/india-weekly.csv"
-          download="india-weekly.csv"
-        >
-          <Download />
-          Download full CSV
-        </a>
+        <div className="history-actions">
+          <a
+            className="btn"
+            href="/india-weekly.csv"
+            download="india-weekly.csv"
+          >
+            <Download />
+            Download full CSV
+          </a>
+          <button
+            className="btn primary"
+            disabled={loading}
+            onClick={() =>
+              setSnapshot({ year, metric, log, data, all: everything })
+            }
+          >
+            <FileDown />
+            Export summary
+          </button>
+        </div>
+        {snapshot && (
+          <HistoryExport
+            view={snapshot}
+            close={() => setSnapshot(null)}
+            refresh={() => {
+              setSnapshot(null);
+              reload((n) => n + 1);
+            }}
+          />
+        )}
       </div>
       <div className="row filters">
         <div className="seg">
