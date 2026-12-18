@@ -27,7 +27,7 @@ No predictive model or target identification is present, so no ablation gain can
 
 ## 5. Hardware and runtime
 
-Ryzen 5 7520U, 14.4 GiB RAM, Node 24.23.0. One cold CLI format check on the built-in two-record sample took 0.08 s including startup, with peak RSS 66,696 KiB. No GPU was needed. All 14 unit tests and 14 browser tests passed. The browser suite ran on Next.js and on the extracted ZIP with external browser requests blocked for the ZIP. Physical airplane mode was not tested. Citation links require connectivity.
+Ryzen 5 7520U, 14.4 GiB RAM, Node 24.23.0. One cold CLI format check on the built-in two-record sample took 0.08 s including startup, with peak RSS 66,696 KiB. No GPU was needed. All 14 unit tests and 15 browser tests passed. The browser suite ran on Next.js and on the extracted ZIP with external browser requests blocked for the ZIP. Physical airplane mode was not tested. Citation links require connectivity.
 
 ## 6. Reproduce the format check
 

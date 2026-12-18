@@ -4,16 +4,72 @@ import {
   CheckCircle2,
   CircleAlert,
   Dna,
+  Database,
   FileText,
   Images,
   LoaderCircle,
   RefreshCw,
   LockKeyhole,
 } from "lucide-react";
+import { snapshotId, type WeeklyData } from "../lib/weekly";
 import { createPdf } from "../lib/report";
 import { sample, inspectFasta, defaults } from "../lib/workspace";
 
+async function verifyDatabase() {
+  const options = {
+    cache: "no-store" as const,
+    signal: AbortSignal.timeout(11000),
+  };
+  const [api, file] = await Promise.all([
+    fetch("/api/weekly", options),
+    fetch("/india-weekly.csv", options),
+  ]);
+  if (!api.ok || !file.ok) return false;
+  const snapshot: WeeklyData = await api.json();
+  const bytes = await file.arrayBuffer();
+  // Web Crypto is available on localhost. For plain HTTP on a LAN, still
+  // compare the displayed values row by row.
+  if (crypto.subtle) {
+    const hash = await crypto.subtle.digest("SHA-256", bytes);
+    const hex = Array.from(new Uint8Array(hash), (b) =>
+      b.toString(16).padStart(2, "0"),
+    ).join("");
+    if (hex !== snapshot.sha256) return false;
+  }
+  const rows = new TextDecoder()
+    .decode(bytes)
+    .trimEnd()
+    .split(/\r?\n/)
+    .slice(1);
+  if (
+    !rows.length ||
+    snapshot.id !== snapshotId ||
+    snapshot.weekCount !== rows.length ||
+    snapshot.weeks.length !== rows.length
+  )
+    return false;
+  return rows.every((row, i) => {
+    const [date, code, country, region, cases, , deaths] = row.split(",");
+    const week = snapshot.weeks[i];
+    return (
+      code === snapshot.countryCode &&
+      country === snapshot.country &&
+      region === snapshot.region &&
+      date === week.date &&
+      cases === String(week.cases) &&
+      deaths === String(week.deaths)
+    );
+  });
+}
+
 const checks = [
+  {
+    name: "SQLite database",
+    icon: Database,
+    pass: "All weekly dates and counts match the WHO CSV.",
+    fail: "Database check failed. Run npm run db:setup or re-extract the ZIP.",
+    run: verifyDatabase,
+  },
   {
     name: "Atlas and thumbnails",
     icon: Images,
@@ -173,8 +229,8 @@ export default function DemoCheck() {
       </div>
       <div className="notice">
         <LockKeyhole />
-        Checks use local sample data. Your current file, timeline and reports
-        stay unchanged. External citations need internet access.
+        Checks use the public dataset and sample data. Your file, timeline and
+        reports stay unchanged. External citations need internet access.
       </div>
       <button
         disabled={!done}

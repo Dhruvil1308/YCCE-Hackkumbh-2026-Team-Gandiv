@@ -45,7 +45,7 @@ To check the archive on a development machine with Playwright Chromium installed
 
 ## Check the stage laptop
 
-Open **Demo check** in the top bar (the monitor icon on small screens). It decodes the local illustrations, tests a WebGL 2 canvas, checks a synthetic FASTA file and creates an in-memory PDF. The checks leave the current session untouched. Use Atlas if WebGL is unavailable. Test an actual download on the laptop before presenting, since the in-memory test does not cover browser download permissions.
+Open **Demo check** in the top bar (the monitor icon on small screens). It compares every date and both weekly counts from SQLite against the downloadable WHO CSV, decodes the local illustrations, tests a WebGL 2 canvas, checks a synthetic FASTA file and creates an in-memory PDF. The checks leave the current session untouched. If the data check fails, run `npm run db:setup` in the project or re-extract the full portable ZIP, then choose **Run again**. Use Atlas if WebGL is unavailable. Test an actual download on the laptop before presenting, since the in-memory test does not cover browser download permissions.
 
 ## Try the workspace
 

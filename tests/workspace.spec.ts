@@ -210,7 +210,7 @@ test("demo check exercises local tools without changing the session", async ({
     { timeout: 15000 },
   );
   await dialog.getByText("Run again").click();
-  await expect(dialog.getByRole("status")).toContainText("4 / 4", {
+  await expect(dialog.getByRole("status")).toContainText("5 / 5", {
     timeout: 15000,
   });
   await dialog.getByLabel("Close").click();
@@ -234,7 +234,7 @@ test("demo check recommends Atlas when 3D graphics are unavailable", async ({
   });
   await page.getByLabel("Demo check").click();
   await expect(page.getByRole("dialog").getByRole("status")).toContainText(
-    "3 / 4",
+    "4 / 5",
     { timeout: 15000 },
   );
   await expect(page.getByText(/Use the illustrated Atlas/)).toBeVisible();
@@ -503,4 +503,27 @@ test("database API serves the seeded weeks and rejects invalid filters", async (
   await expect(details).toContainText("209 total · 52 shown");
   await expect(details).toContainText("Prisma ORM");
   await expect(details.locator("code")).toHaveText(/^[a-f0-9]{64}$/);
+});
+
+test("demo check catches a single modified count and recovers after retry", async ({
+  page,
+}) => {
+  await page.route("**/api/weekly", async (route) => {
+    const response = await route.fetch();
+    const changed = await response.json();
+    changed.weeks[10].cases += 1;
+    await route.fulfill({ response, json: changed });
+  });
+  await page.getByLabel("Demo check").click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("status")).toContainText("4 / 5", {
+    timeout: 15000,
+  });
+  await expect(dialog).toContainText("Database check failed");
+  await page.unroute("**/api/weekly");
+  await dialog.getByText("Run again").click();
+  await expect(dialog.getByRole("status")).toContainText("5 / 5", {
+    timeout: 15000,
+  });
+  await expect(dialog).toContainText("All weekly dates and counts match");
 });
