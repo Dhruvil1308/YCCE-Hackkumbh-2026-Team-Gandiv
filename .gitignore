@@ -19,3 +19,10 @@ release/
 generated/prisma/
 prisma/*.db
 prisma/*.db-*
+
+# Raw downloads are re-fetchable via pipeline/fetch_data.py; derived
+# artifacts under cache/spike/ are committed so the demo runs offline.
+cache/raw/
+cache/spike/_*_partial.npz
+__pycache__/
+*.pyc

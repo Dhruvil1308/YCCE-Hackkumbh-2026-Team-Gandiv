@@ -1,0 +1,90 @@
+{
+ "units": "nTPM, Human Protein Atlas consensus tissue RNA",
+ "compartments": [
+  "nasal",
+  "lung",
+  "gut",
+  "cns",
+  "liver"
+ ],
+ "proxy_compartments": [
+  "nasal"
+ ],
+ "tissue_mapping": {
+  "nasal": [
+   "salivary gland",
+   "tonsil",
+   "tongue",
+   "esophagus"
+  ],
+  "lung": [
+   "lung"
+  ],
+  "gut": [
+   "small intestine",
+   "duodenum",
+   "colon",
+   "rectum"
+  ],
+  "cns": [
+   "cerebral cortex",
+   "hippocampal formation",
+   "hypothalamus",
+   "basal ganglia",
+   "midbrain",
+   "cerebellum",
+   "choroid plexus",
+   "spinal cord"
+  ],
+  "liver": [
+   "liver"
+  ]
+ },
+ "expression": {
+  "nasal": {
+   "ACE2": 0.9,
+   "ANPEP": 12.725,
+   "BSG": 217.9,
+   "CTSL": 55.75,
+   "FURIN": 66.95,
+   "NRP1": 22.975,
+   "TMPRSS2": 28.65
+  },
+  "lung": {
+   "ACE2": 0.7,
+   "ANPEP": 31.9,
+   "BSG": 255.1,
+   "CTSL": 140.9,
+   "FURIN": 45.2,
+   "NRP1": 60.0,
+   "TMPRSS2": 37.6
+  },
+  "gut": {
+   "ACE2": 104.75,
+   "ANPEP": 1102.225,
+   "BSG": 289.025,
+   "CTSL": 61.75,
+   "FURIN": 22.375,
+   "NRP1": 21.675,
+   "TMPRSS2": 82.0
+  },
+  "cns": {
+   "ACE2": 0.7,
+   "ANPEP": 1.6375,
+   "BSG": 571.5,
+   "CTSL": 70.4375,
+   "FURIN": 12.9375,
+   "NRP1": 7.475,
+   "TMPRSS2": 0.875
+  },
+  "liver": {
+   "ACE2": 5.4,
+   "ANPEP": 256.4,
+   "BSG": 209.6,
+   "CTSL": 311.6,
+   "FURIN": 196.7,
+   "NRP1": 49.6,
+   "TMPRSS2": 31.3
+  }
+ }
+}
