@@ -19,7 +19,7 @@ Open [the workspace](http://127.0.0.1:3001). After the first build, restart with
 
 ## Portable stage demo
 
-Run `npm run portable` after installation to create `release/PathoShield-demo.zip`. Copy the ZIP to the stage laptop, extract it, and run `node start.mjs` inside the extracted folder. Open http://127.0.0.1:3001. If that port is busy, use `node start.mjs 3200` and open http://127.0.0.1:3200. Stop the server with Ctrl+C.
+Run `npm run portable` after installation to create `release/PathoShield-demo.zip`. Copy the ZIP to the stage laptop, extract it, and run `node start.mjs --open` inside the extracted folder. The launcher opens the local address in your browser and prints it in the terminal. It chooses a free port if 3001 is busy. Use `node start.mjs 3200` to request a fixed port, or `node start.mjs --check` to verify the archive contents without starting the server. Stop the server with Ctrl+C.
 
 The portable version needs Node.js 24 and a modern browser. It checks each packaged site file at startup. No npm installation or external connection is needed on the stage laptop. Source links require internet. The generated ZIP is excluded from Git and should be rebuilt after changes.
 

@@ -65,9 +65,12 @@ try {
   files["manifest.json"] = Buffer.from(JSON.stringify(manifest, null, 2));
   files["start.mjs"] = readFileSync("scripts/serve-demo.mjs");
   files["START-HERE.txt"] = Buffer.from(`PathoShield AI / Team Gandiv
-Extract the complete ZIP, then run node start.mjs in this directory with Node.js 24.
-Open http://127.0.0.1:3001 in your browser. Press Ctrl+C to stop the server.
-For another port, use node start.mjs 3200 and open http://127.0.0.1:3200.
+Extract the complete ZIP. Use Node.js 24 and a modern browser.
+In the extracted folder, run node start.mjs --open to start and open the demo.
+If the browser does not appear, open the local URL printed in your terminal.
+The launcher tries port 3001 first and selects a free port if needed.
+Use node start.mjs 3200 for a fixed port. Press Ctrl+C to stop the server.
+Run node start.mjs --check to verify the site files without launching the server.
 No npm install or internet required. External citations need a connection.
 Educational prototype only. Signals are fictional. FASTA checks cover file structure only.
 `);
