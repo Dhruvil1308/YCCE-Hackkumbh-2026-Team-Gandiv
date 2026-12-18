@@ -37,6 +37,7 @@ import { Icon, Dialog, enter, Evidence } from "./common";
 import Atlas from "./Atlas";
 import Simulation from "./Simulation";
 import Upload from "./Upload";
+import EvidenceComparison from "./EvidenceComparison";
 import DemoCheck from "./DemoCheck";
 
 const tabs = [
@@ -55,14 +56,18 @@ const titles = {
 type Modal = keyof typeof titles;
 
 function Library({
+  selected,
   open,
   explore,
 }: {
+  selected: Organ;
   open: (key: Organ) => void;
   explore: (key: Organ) => void;
 }) {
   const [term, search] = useState("");
-  const [history, toggle] = useState(false);
+  const [panel, show] = useState("Organ evidence");
+  const history = panel === "Variant timeline";
+  const comparing = panel === "Compare";
   const match = (v: string) =>
     v.toLowerCase().includes(term.trim().toLowerCase());
   const list = organKeys.filter((k) =>
@@ -80,39 +85,37 @@ function Library({
     <section className="card library">
       <div className="row tools">
         <div className="seg">
-          <button
-            aria-pressed={!history}
-            onClick={() => {
-              toggle(false);
-              search("");
-            }}
-          >
-            Organ evidence
-          </button>
-          <button
-            aria-pressed={history}
-            onClick={() => {
-              toggle(true);
-              search("");
-            }}
-          >
-            Variant timeline
-          </button>
+          {["Organ evidence", "Variant timeline", "Compare"].map((name) => (
+            <button
+              key={name}
+              aria-pressed={panel === name}
+              onClick={() => {
+                show(name);
+                search("");
+              }}
+            >
+              {name}
+            </button>
+          ))}
         </div>
-        <label className="finder">
-          <Search />
-          <input
-            placeholder={
-              history ? "Find a variant" : "Search organs or sources"
-            }
-            type="search"
-            aria-label="Search library"
-            value={term}
-            onChange={(e) => search(e.target.value)}
-          />
-        </label>
+        {!comparing && (
+          <label className="finder">
+            <Search />
+            <input
+              placeholder={
+                history ? "Find a variant" : "Search organs or sources"
+              }
+              type="search"
+              aria-label="Search library"
+              value={term}
+              onChange={(e) => search(e.target.value)}
+            />
+          </label>
+        )}
       </div>
-      {history ? (
+      {comparing ? (
+        <EvidenceComparison first={selected} />
+      ) : history ? (
         <>
           <p>
             Historical WHO designations of selected SARS-CoV-2 variants of
@@ -155,7 +158,7 @@ function Library({
           </article>
         ))
       )}
-      {!(history ? events : list).length && (
+      {!comparing && !(history ? events : list).length && (
         <div className="empty">
           No matches.{" "}
           <button className="link" onClick={() => search("")}>
@@ -419,6 +422,7 @@ export default function Home() {
           </div>
         ) : tab === 1 ? (
           <Library
+            selected={organ}
             open={(key) => {
               setOrgan(key);
               setModal("evidence");

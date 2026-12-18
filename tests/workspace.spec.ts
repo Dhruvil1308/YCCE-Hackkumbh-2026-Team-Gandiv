@@ -239,3 +239,49 @@ test("demo check recommends Atlas when 3D graphics are unavailable", async ({
   );
   await expect(page.getByText(/Use the illustrated Atlas/)).toBeVisible();
 });
+test("side-by-side evidence preserves the workspace and exports all ten pairs", async ({
+  page,
+}, info) => {
+  await page.getByRole("button", { name: "Liver", exact: true }).click();
+  await page.getByRole("button", { name: "Evidence library" }).click();
+  await page.getByRole("button", { name: "Compare", exact: true }).click();
+  const first = page.getByLabel("First organ"),
+    second = page.getByLabel("Second organ");
+  await expect(first).toHaveValue("liver");
+  await page.getByLabel("Swap organs").click();
+  await expect(second).toHaveValue("liver");
+  await first.selectOption("liver");
+  await expect(second).toHaveValue("lungs");
+  const keys = ["lungs", "nasal", "gut", "liver", "brain"];
+  for (const [i, key] of keys.entries()) {
+    await first.selectOption(key);
+    for (const other of keys.slice(i + 1)) {
+      await second.selectOption(other);
+      const event = page.waitForEvent("download");
+      await page.getByRole("button", { name: "Download PDF" }).click();
+      const pdf = await event;
+      expect(pdf.suggestedFilename()).toBe(
+        "PathoShield-evidence-" + key + "-" + other + ".pdf",
+      );
+      await pdf.saveAs(info.outputPath(pdf.suggestedFilename()));
+      const body = (await readFile(await pdf.path())).toString("latin1");
+      expect(body.match(/\/Type \/Page\b/g)).toHaveLength(1);
+      expect(body.match(/\/Subtype \/Link/g)).toHaveLength(
+        await page.locator(".ref-list a").count(),
+      );
+    }
+  }
+  await first.selectOption("nasal");
+  await second.selectOption("gut");
+  await expect(page.locator(".ref-list li")).toHaveCount(2);
+  for (const width of [320, 375, 768, 1080]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+  }
+  await page.locator("nav").getByText("Workspace").click();
+  await expect(
+    page.getByRole("button", { name: "Liver", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+});
