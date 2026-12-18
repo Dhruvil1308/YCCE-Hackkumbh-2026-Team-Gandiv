@@ -1,3 +1,5 @@
+import type { Organ } from "./evidence.ts";
+
 export const LIMIT = 10 * 1024 * 1024;
 export const sample =
   ">illustration_one\nACGTACGTACGT\n>illustration_two\nTTGGCCAATTGGCCAA";
@@ -57,3 +59,10 @@ export function curves(day: number, { peak, delay }: Settings) {
     0.78 * pulse(Math.max(0, day - delay), peak + 3, 2.5),
   ];
 }
+export type Snapshot = {
+  created: string;
+  organ: Organ;
+  settings: Settings;
+  day: number;
+  check: Check | null;
+};

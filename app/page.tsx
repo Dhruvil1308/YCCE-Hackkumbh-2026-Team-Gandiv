@@ -3,9 +3,11 @@ import { useState, useRef, useEffect } from "react";
 import {
   BookOpen,
   LayoutGrid,
+  FileText,
   CircleHelp,
   ChevronDown,
   Upload as UploadIcon,
+  Download,
   Database,
   Virus,
   ArrowRight,
@@ -16,26 +18,35 @@ import {
   ShieldCheck,
   Search,
   ArrowUpRight,
+  FileJson,
+  FileDown,
+  Trash2,
   Activity,
   Layers,
   LockKeyhole,
 } from "lucide-react";
 import { organs, organKeys, type Organ, timeline } from "../lib/evidence";
+import {
+  defaults,
+  type Check as FileCheck,
+  type Snapshot,
+} from "../lib/workspace";
+import { pdfReport, jsonReport } from "../lib/report";
 import { Icon, Dialog, enter, Evidence } from "./common";
 import Atlas from "./Atlas";
-import { defaults } from "../lib/workspace";
 import Simulation from "./Simulation";
-import type { Check as FileCheck } from "../lib/workspace";
 import Upload from "./Upload";
 
 const tabs = [
   { text: "Workspace", icon: LayoutGrid },
   { text: "Evidence library", icon: BookOpen },
+  { text: "Reports", icon: FileText },
 ];
 const titles = {
   upload: "Upload FASTA",
   help: "Workspace guide",
   team: "Team Gandiv",
+  export: "Export report",
   evidence: "Historical evidence",
 };
 type Modal = keyof typeof titles;
@@ -152,6 +163,76 @@ function Library({
     </section>
   );
 }
+function Export({ data, onSave }: { data: Snapshot; onSave: () => void }) {
+  const [pdf, choose] = useState(true);
+  const [busy, loading] = useState(false);
+  const [error, fail] = useState(false);
+  async function download() {
+    loading(true);
+    fail(false);
+    try {
+      if (pdf) await pdfReport(data);
+      else jsonReport(data);
+      onSave();
+    } catch {
+      loading(false);
+      fail(true);
+    }
+  }
+  return (
+    <>
+      <div className="organ-intro">
+        <Icon organ={data.organ} />
+        <div>
+          <h3>{organs[data.organ].name} · SARS-CoV-2</h3>
+          <p>Historical evidence with linked sources</p>
+        </div>
+      </div>
+      <div className="report-summary">
+        <span>
+          <Activity />
+          Illustrative response · Day {data.day}
+        </span>
+        <span>
+          <Dna />
+          {data.check
+            ? (data.check.example ? "Sample" : "FASTA") +
+              " · " +
+              data.check.records +
+              " records checked"
+            : "No FASTA check attached"}
+        </span>
+      </div>
+      <div className="formats">
+        {[true, false].map((v) => (
+          <button
+            key={String(v)}
+            aria-pressed={pdf === v}
+            onClick={() => choose(v)}
+          >
+            {v ? <FileDown /> : <FileJson />}
+            <span>
+              {v ? "PDF document" : "JSON data"}
+              <small>{v ? "One-page summary" : "All chart values"}</small>
+            </span>
+            {pdf === v && <Check />}
+          </button>
+        ))}
+      </div>
+      <p>
+        Report summaries stay in this tab until you reload it. Downloads omit
+        file names, headers and sequences.
+      </p>
+      {error && (
+        <p role="alert">Download failed. Retry or choose another format.</p>
+      )}
+      <button className="btn primary wide" disabled={busy} onClick={download}>
+        <Download />
+        {busy ? "Preparing…" : pdf ? "Download PDF" : "Download JSON"}
+      </button>
+    </>
+  );
+}
 export default function Home() {
   const [tab, go] = useState(0);
   const [organ, setOrgan] = useState<Organ>("lungs");
@@ -159,12 +240,33 @@ export default function Home() {
   const [day, change] = useState(7);
   const [settings, update] = useState(defaults);
   const [check, save] = useState<FileCheck | null>(null);
+  const [reports, store] = useState<Snapshot[]>([]);
+  const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
+  const [toast, notify] = useState("");
   const details = useRef<HTMLDivElement>(null);
   const data = organs[organ];
   useEffect(() => {
     enter(details.current);
   }, [organ, tab]);
+  useEffect(() => {
+    if (toast) {
+      const t = setTimeout(() => notify(""), 3300);
+      return () => clearTimeout(t);
+    }
+  }, [toast]);
   const close = () => setModal(null);
+  function showExport(item?: Snapshot) {
+    setSnapshot(
+      item ?? {
+        day,
+        settings,
+        organ,
+        check,
+        created: new Date().toISOString(),
+      },
+    );
+    setModal("export");
+  }
   function navigate(n: number) {
     go(n);
     window.scrollTo(0, 0);
@@ -190,6 +292,9 @@ export default function Home() {
               >
                 <Glyph />
                 {text}
+                {i === 2 && reports.length > 0 && (
+                  <small>{reports.length}</small>
+                )}
               </button>
             ))}
           </nav>
@@ -220,18 +325,24 @@ export default function Home() {
       <main className="wrap">
         <div className="top row">
           <div>
-            <h1>{["Research workspace", "Evidence library"][tab]}</h1>
-            <div className="metadata">
-              <span>
-                <Virus />
-                SARS-CoV-2
-              </span>
-              <i />
-              <span>
-                <Database />
-                Historical evidence
-              </span>
-            </div>
+            <h1>
+              {["Research workspace", "Evidence library", "Reports"][tab]}
+            </h1>
+            {tab !== 2 ? (
+              <div className="metadata">
+                <span>
+                  <Virus />
+                  SARS-CoV-2
+                </span>
+                <i />
+                <span>
+                  <Database />
+                  Historical evidence
+                </span>
+              </div>
+            ) : (
+              <p>Downloads from this session. Reloading clears the list.</p>
+            )}
           </div>
           <div className="group actions">
             {tab === 0 ? (
@@ -252,6 +363,12 @@ export default function Home() {
               <button className="btn" onClick={() => navigate(0)}>
                 <ArrowLeft />
                 Workspace
+              </button>
+            )}
+            {tab !== 1 && (
+              <button className="btn primary" onClick={() => showExport()}>
+                <Download />
+                Export report
               </button>
             )}
           </div>
@@ -292,7 +409,7 @@ export default function Home() {
               change={change}
             />
           </div>
-        ) : (
+        ) : tab === 1 ? (
           <Library
             open={(key) => {
               setOrgan(key);
@@ -303,6 +420,54 @@ export default function Home() {
               navigate(0);
             }}
           />
+        ) : (
+          <section className="card library">
+            {reports.length === 0 ? (
+              <div className="empty">
+                <FileText />
+                <h2>No reports yet</h2>
+                <p>
+                  Export the current workspace to save a PDF or JSON report.
+                </p>
+                <button className="btn primary" onClick={() => showExport()}>
+                  Create report
+                </button>
+              </div>
+            ) : (
+              reports.map((s) => (
+                <article key={s.created} className="library-row">
+                  <Icon organ={s.organ} />
+                  <div>
+                    <h3>
+                      {organs[s.organ].name} · Day {s.day}
+                    </h3>
+                    <p>
+                      {new Date(s.created).toLocaleString()} ·{" "}
+                      {s.check ? s.check.records + " records" : "No file"}
+                    </p>
+                  </div>
+                  <div className="group">
+                    <button className="btn" onClick={() => showExport(s)}>
+                      <Download />
+                      Download
+                    </button>
+                    <button
+                      className="square"
+                      title="Remove from list"
+                      aria-label="Remove from list"
+                      onClick={() =>
+                        store((prev) =>
+                          prev.filter((r) => r.created !== s.created),
+                        )
+                      }
+                    >
+                      <Trash2 />
+                    </button>
+                  </div>
+                </article>
+              ))
+            )}
+          </section>
         )}
         <footer className="row">
           <span>
@@ -367,7 +532,10 @@ export default function Home() {
                 <LockKeyhole />
                 Local session
               </h3>
-              <p>External source links need internet access.</p>
+              <p>
+                Download a report before reloading. External source links need
+                internet access.
+              </p>
             </>
           )}
           {modal === "evidence" && (
@@ -380,7 +548,23 @@ export default function Home() {
               </div>
             </>
           )}
+          {modal === "export" && snapshot && (
+            <Export
+              data={snapshot}
+              onSave={() => {
+                if (!reports.includes(snapshot)) store([snapshot, ...reports]);
+                close();
+                notify("Report downloaded");
+              }}
+            />
+          )}
         </Dialog>
+      )}
+      {toast && (
+        <div className="toast" role="status">
+          <Check />
+          {toast}
+        </div>
       )}
     </>
   );

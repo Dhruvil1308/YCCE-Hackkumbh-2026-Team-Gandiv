@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 
 test.beforeEach(async ({ page }) => {
   page.on("pageerror", (error) => {
@@ -6,6 +7,58 @@ test.beforeEach(async ({ page }) => {
   });
   await page.goto("/");
   await page.waitForLoadState("networkidle");
+});
+test("file format checks and report privacy", async ({ page }, info) => {
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const requests: string[] = [];
+  page.on("request", (r) =>
+    requests.push(r.url() + " " + (r.postData() ?? "")),
+  );
+  await button("Upload FASTA").click();
+  await page.locator("textarea").fill(">oops");
+  await button("Check format").click();
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
+    "missing",
+  );
+  await page.locator("input[type=file]").setInputFiles({
+    name: "confidential.fasta",
+    mimeType: "text/plain",
+    buffer: Buffer.from(">privateheader\nXYZZZXY\n>row2\nabc"),
+  });
+  await button("Check format").click();
+  await expect(page.getByRole("dialog")).toContainText("Format check passed");
+  await button("Done").click();
+  await button("Liver").click();
+  await button("Export report").click();
+  const download = page.waitForEvent("download");
+  await button("Download PDF").click();
+  const pdf = await download;
+  await pdf.saveAs(info.outputPath("report.pdf"));
+  expect((await readFile(await pdf.path())).subarray(0, 4).toString()).toBe(
+    "%PDF",
+  );
+  await page.locator("nav button").last().click();
+  await button("Download").click();
+  await page.getByText("JSON data", { exact: false }).click();
+  const get = page.waitForEvent("download");
+  await button("Download JSON").click();
+  const json = await readFile(await (await get).path(), "utf8");
+  const report = JSON.parse(json);
+  expect(report.fastaFormatCheck).toEqual({
+    records: 2,
+    total: 10,
+    longest: 7,
+    shortest: 3,
+    example: false,
+  });
+  expect(report.historicalEvidence.name).toBe("Liver");
+  expect(report.illustration.relativeSignals).toHaveLength(29);
+  expect(json + requests.join(" ")).not.toMatch(
+    /XYZZZXY|privateheader|confidential/,
+  );
+  await button("Remove from list").click();
+  await expect(page.getByText("No reports yet")).toBeVisible();
 });
 test("atlas, full screen, WebGL and evidence links", async ({ page }) => {
   const click = async (name: string) =>

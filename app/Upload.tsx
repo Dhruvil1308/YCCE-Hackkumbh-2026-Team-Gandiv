@@ -83,7 +83,7 @@ export default function Upload({
           ))}
         </div>
         <p>
-          Only these counts stay in this tab. The historical evidence
+          Only these counts are attached to the report. The historical evidence
           and illustrative curves are independent of this check.
         </p>
         <div className="row">
