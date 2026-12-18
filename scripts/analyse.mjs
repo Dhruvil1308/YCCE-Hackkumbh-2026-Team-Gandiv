@@ -139,6 +139,8 @@ function main() {
         doubled: p.parameter,
         totalBurdenChangePct: p.totalPercentChange,
         meanPeakDayShift: p.meanPeakDayShift,
+        peakComparableOrgans: p.peakComparableOrgans,
+        newlySupercritical: p.newlySupercritical,
       })),
       conservedTop: sites.slice(0, 10).map((s) => ({
         site: s.site, residue: s.residue, region: s.region, score: s.score,
@@ -218,7 +220,11 @@ function print(r) {
   }
   console.log("* upper-aerodigestive proxy: the Human Protein Atlas publishes no nasal tissue");
   for (const s of r.sensitivity) {
-    console.log(`doubling ${pad(s.doubled, 14)} -> total burden ${s.totalBurdenChangePct >= 0 ? "+" : ""}${s.totalBurdenChangePct.toFixed(1)}%, mean peak shift ${s.meanPeakDayShift >= 0 ? "+" : ""}${s.meanPeakDayShift.toFixed(2)} d`);
+    const shift = s.meanPeakDayShift === null
+      ? "peak shift n/a (no organ has a peak in both runs)"
+      : `mean peak shift ${s.meanPeakDayShift >= 0 ? "+" : ""}${s.meanPeakDayShift.toFixed(2)} d over ${s.peakComparableOrgans} organ${s.peakComparableOrgans === 1 ? "" : "s"}`;
+    const crossing = s.newlySupercritical.length ? `; ${s.newlySupercritical.join(", ")} become${s.newlySupercritical.length === 1 ? "s" : ""} an outbreak` : "";
+    console.log(`doubling ${pad(s.doubled, 14)} -> total burden ${s.totalBurdenChangePct >= 0 ? "+" : ""}${s.totalBurdenChangePct.toFixed(1)}%, ${shift}${crossing}`);
   }
   console.log(line);
   console.log("conserved low-escape targets: " + r.conservedTop.slice(0, 8).map((s) => `${s.residue}${s.site}`).join(", "));

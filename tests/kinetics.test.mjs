@@ -165,3 +165,49 @@ test("the same input always gives the same curves", () => {
     assert.equal(a.peak[o.organ].day, b.peak[o.organ].day);
   }
 });
+
+test("peak timing ignores organs that never take off, and threshold crossings are reported", () => {
+  // The input that exposed the bug. Four of five organs are below threshold
+  // (R0 under 1), so their "peak" is the seed decaying at day 0. Doubling
+  // affinity pushes the liver across threshold, and its curve is still rising
+  // when the 28-day window closes. Averaging those in once reported that a
+  // HIGHER affinity delayed the peak by about 10 days.
+  const q = REF.split("");
+  for (const [s, a] of [[444, "V"], [447, "L"], [484, "A"], [494, "F"], [501, "Y"], [1100, "W"]]) q[s - 1] = a;
+  const [res] = analyseFasta(bundle, ">v\n" + q.join("") + "\n");
+  const organs = organEntry(bundle, res.mutations);
+  const base = simulate(organs);
+  const probe = sensitivity(organs).find((s) => s.parameter === "affinityScale");
+  const by = Object.fromEntries(probe.perOrgan.map((o) => [o.organ, o]));
+
+  // Sanity on the setup itself: gut is a real epidemic, the rest are not.
+  assert.ok(base.r0.gut > 1, `gut R0 ${base.r0.gut}`);
+  for (const organ of ["nasal", "lung", "cns"]) assert.ok(base.r0[organ] < 1, `${organ} R0 ${base.r0[organ]}`);
+
+  // Only the gut has a genuine peak in both runs.
+  assert.equal(probe.peakComparableOrgans, 1);
+  assert.equal(by.gut.comparable, true);
+  for (const organ of ["nasal", "lung", "cns", "liver"]) {
+    assert.equal(by[organ].comparable, false, `${organ} should not contribute a peak`);
+    assert.equal(by[organ].peakDayShift, null, `${organ} peak shift should be null, not a number`);
+  }
+
+  // And it moves the right way: higher affinity, earlier peak.
+  assert.ok(by.gut.peakDayShift < -1, `gut peak shift ${by.gut.peakDayShift}`);
+  assert.equal(probe.meanPeakDayShift, by.gut.peakDayShift);
+
+  // The liver crossing into an outbreak is the real effect, and is surfaced.
+  assert.deepEqual(probe.newlySupercritical, ["liver"]);
+});
+
+test("peak timing is null, not zero or a guess, when no organ has a peak to compare", () => {
+  // Weaken the virus until nothing takes off: every organ subcritical.
+  const weak = organEntry(bundle, []).map((o) => ({ ...o, entry: o.entry * 0.02 }));
+  const probe = sensitivity(weak).find((s) => s.parameter === "kNeut");
+  assert.equal(probe.peakComparableOrgans, 0);
+  assert.equal(probe.meanPeakDayShift, null);
+  assert.equal(probe.meanPeakChange, null);
+  assert.deepEqual(probe.newlySupercritical, []);
+  // Burden is still reported, because it is meaningful for every organ.
+  for (const o of probe.perOrgan) assert.ok(Number.isFinite(o.percentChange));
+});

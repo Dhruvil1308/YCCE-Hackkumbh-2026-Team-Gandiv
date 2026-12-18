@@ -289,12 +289,18 @@ export type Sensitivity = {
   perOrgan: {
     organ: string;
     percentChange: number;
-    peakChange: number;
-    peakDayShift: number;
+    /** False when this organ has no genuine peak in both runs; see sensitivity(). */
+    comparable: boolean;
+    peakChange: number | null;
+    peakDayShift: number | null;
   }[];
   totalPercentChange: number;
-  meanPeakChange: number;
-  meanPeakDayShift: number;
+  /** Means over comparable organs only. Null when no organ is comparable. */
+  meanPeakChange: number | null;
+  meanPeakDayShift: number | null;
+  peakComparableOrgans: number;
+  /** Organs that sit below threshold (R0 <= 1) before the change and above it after. */
+  newlySupercritical: string[];
 };
 
 export function sensitivity(
@@ -319,20 +325,43 @@ export function sensitivity(
 
   return probes.map((probe) => {
     const moved = simulate(organs, { ...base, ...probe.patch });
+    // A peak only means something where the infection really takes off and
+    // really ends inside the window. Two cases are not peaks at all, and
+    // averaging them in once produced a mean that moved the WRONG way:
+    //
+    //   R0 <= 1   the infection never grows, so the "peak" is the seed decaying
+    //             at day 0, and doubling a rate that keeps it below 1 changes
+    //             nothing about it.
+    //   censored  the curve is still rising when the window closes, so the
+    //             "peak" is the last day simulated, not a property of the virus.
+    //
+    // Doubling affinity on a variant with a subcritical liver (R0 0.98 to 1.95)
+    // read as a peak 10 days LATER, because a day-0 "peak" was averaged with a
+    // day-28 one. The change that matters there is that the liver went from no
+    // outbreak to an outbreak, and that is reported separately below.
+    const horizon = baseline.time[baseline.time.length - 1];
+    const edge = horizon - 0.5;
     const perOrgan = organs.map((o) => {
       const b = baseline.burden[o.organ];
       const m = moved.burden[o.organ];
       const pb = baseline.peak[o.organ];
       const pm = moved.peak[o.organ];
+      const comparable =
+        baseline.r0[o.organ] > 1 &&
+        moved.r0[o.organ] > 1 &&
+        pb.day < edge &&
+        pm.day < edge;
       return {
         organ: o.organ,
         percentChange: b > 0 ? ((m - b) / b) * 100 : 0,
-        peakChange: pb.value > 0 ? ((pm.value - pb.value) / pb.value) * 100 : 0,
-        peakDayShift: pm.day - pb.day,
+        comparable,
+        peakChange: comparable && pb.value > 0 ? ((pm.value - pb.value) / pb.value) * 100 : null,
+        peakDayShift: comparable ? pm.day - pb.day : null,
       };
     });
-    const mean = (f: (x: (typeof perOrgan)[number]) => number) =>
-      perOrgan.reduce((s, x) => s + f(x), 0) / (perOrgan.length || 1);
+    const usable = perOrgan.filter((x) => x.comparable);
+    const mean = (f: (x: (typeof perOrgan)[number]) => number | null) =>
+      usable.length ? usable.reduce((s, x) => s + (f(x) as number), 0) / usable.length : null;
     return {
       parameter: probe.parameter,
       from: probe.from,
@@ -340,6 +369,10 @@ export function sensitivity(
       perOrgan,
       meanPeakChange: mean((x) => x.peakChange),
       meanPeakDayShift: mean((x) => x.peakDayShift),
+      peakComparableOrgans: usable.length,
+      newlySupercritical: organs
+        .filter((o) => baseline.r0[o.organ] <= 1 && moved.r0[o.organ] > 1)
+        .map((o) => o.organ),
       totalPercentChange:
         baseline.totalBurden > 0
           ? ((moved.totalBurden - baseline.totalBurden) / baseline.totalBurden) * 100

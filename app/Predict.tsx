@@ -137,8 +137,10 @@ type Sars2Result = {
     from: number;
     to: number;
     totalPercentChange: number;
-    meanPeakDayShift: number;
-    perOrgan: { organ: string; percentChange: number; peakChange: number }[];
+    meanPeakDayShift: number | null;
+    peakComparableOrgans: number;
+    newlySupercritical: string[];
+    perOrgan: { organ: string; percentChange: number; peakChange: number | null }[];
   }[];
   conserved: {
     top: {
@@ -578,8 +580,17 @@ export default function Predict() {
                           {s.totalPercentChange.toFixed(1)}%
                         </td>
                         <td>
-                          {s.meanPeakDayShift >= 0 ? "+" : ""}
-                          {s.meanPeakDayShift.toFixed(1)} d
+                          {s.meanPeakDayShift === null
+                            ? "n/a"
+                            : (s.meanPeakDayShift >= 0 ? "+" : "") +
+                              s.meanPeakDayShift.toFixed(1) +
+                              " d"}
+                          {s.newlySupercritical.length > 0 && (
+                            <small style={{ display: "block", color: "var(--muted)" }}>
+                              {s.newlySupercritical.join(", ")} cross
+                              {s.newlySupercritical.length === 1 ? "es" : ""} into an outbreak
+                            </small>
+                          )}
                         </td>
                       </tr>
                     ))}
@@ -588,7 +599,9 @@ export default function Predict() {
                 <p className="pr-note">
                   Measured by re-integrating with the parameter doubled.
                   Compartments near the R₀ threshold respond most, which is why
-                  the per-organ numbers differ.
+                  the per-organ numbers differ. Peak shift averages only organs
+                  with a genuine peak before and after (R₀ above 1, peak inside
+                  the window); an organ that never takes off has no peak to move.
                 </p>
               </div>
             </div>
