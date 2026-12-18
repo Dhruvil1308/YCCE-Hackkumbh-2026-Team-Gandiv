@@ -10,7 +10,7 @@ import {
   Trash2,
   SlidersHorizontal,
 } from "lucide-react";
-import { organs } from "../lib/evidence";
+import { organs, topics, concepts } from "../lib/evidence";
 import {
   curves,
   days,
@@ -131,8 +131,13 @@ export function Export({
       <div className="organ-intro">
         <Icon organ={data.organ} />
         <div>
-          <h3>{organs[data.organ].name} · SARS-CoV-2</h3>
-          <p>Historical evidence with linked sources</p>
+          <h3>
+            {organs[data.organ].name} · {topics[data.topic].name}
+          </h3>
+          <p>
+            {data.three ? "3D anatomy" : "Atlas"} · Public history
+            {data.concept !== null ? " · " + concepts[data.concept].name : ""}
+          </p>
         </div>
       </div>
       <Preview data={data} expanded />
@@ -207,7 +212,7 @@ export function Reports({
               <Icon organ={data.organ} />
               <div>
                 <h2>
-                  {organs[data.organ].name}
+                  {organs[data.organ].name} · {topics[data.topic].short}
                   <span>{format}</span>
                 </h2>
                 <time dateTime={data.created}>

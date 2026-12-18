@@ -2,7 +2,7 @@
 
 Team Gandiv · HackKumbh 2026 · MED-02
 
-Explore historical COVID-19 evidence, check FASTA file structure and visualize fictional response curves. This educational prototype does not predict pathogen behavior or meet the MED-02 scoring gate. See [the evaluation report](EVAL_REPORT.md).
+Explore [influenza](https://www.cdc.gov/flu/about/index.html) and [hepatitis B](https://www.cdc.gov/hepatitis-b/about/index.html) with CDC summaries, a local FASTA format check and interactive anatomy. This educational prototype does not predict pathogen behavior or meet the MED-02 scoring gate. See [the evaluation report](EVAL_REPORT.md).
 
 ![PathoShield workspace with highlighted lungs and illustrative response curves](docs/workspace.png)
 
@@ -68,7 +68,9 @@ The verification report uses the bundled sample and public records only. It excl
 
 ## Try the workspace
 
-Open **Evidence library → Dataset** for [209 weekly WHO reports from India](dataset/README.md). Filter by reporting year, switch between cases and deaths, inspect the table or download the complete local CSV.
+Follow **Upload FASTA → Try sample → Check format → Choose evidence**. Select **Influenza virus** or **Hepatitis B virus** manually. The history card includes two US public health milestones and links to their sources. Choose **Explore three concepts** for general definitions of host entry, immune escape and tropism, then **Open 3D anatomy → Export report → Download PDF**. You can also start without a file using **Public health history**. The check, public summaries and fictional curves are independent. **Anatomy only** marks regions outside the selected overview.
+
+The separate COVID-19 archive in **Evidence library → Dataset** contains [209 weekly WHO reports from India](dataset/README.md). Filter by reporting year, switch between cases and deaths, inspect the table or download the complete local CSV.
 
 The workspace starts in dark mode. The sun or moon in the header switches themes. Only this preference is saved in browser storage. Tap a label or the illustration to focus an organ in Atlas. Zoom stays centered on the selection, and the menu lets you change organs while zoomed in. The chart legend shows both illustrative values at the selected day.
 
@@ -76,7 +78,7 @@ The workspace starts in dark mode. The sun or moon in the header switches themes
 2. Select **View evidence** for the cited observations and study limitations. Search the Evidence library for organs, sources and historical WHO variant classifications. Select **Compare** to review two organs side by side and download a one-page PDF with linked references. The library keeps searches and comparison choices in memory across tabs. The browser Back and Forward buttons revisit sections. Only section names appear in the URL. Opening sources leaves your workspace unchanged. Choose **Explore** to move to an organ or **Compare organs** to start a comparison from its sources.
 3. Choose **Upload FASTA**. Select a text file up to 10 MiB, paste text or try the synthetic example. Each record needs a nonempty header starting with `>` and sequence lines containing letters, periods, hyphens or asterisks. The format check counts characters, including gaps. It does not identify variants or validate biological content.
 4. Press play or scrub the response chart. Adjust timing in the sliders menu. Choose **Compare** to try a different response delay. Scrub the day slider to see differences, download both timelines as CSV or apply the adjusted settings. Both curves use a fictional scale independent of the file and selected organ.
-5. Open **Export report** to pause the timeline. Review the selected day, signal peak, response delay, and any file counts and length range. The chart, preview, accessible slider text and one-page PDF use the same one-decimal percentages. JSON includes these as `illustration.selectedPercentages` and the full-precision daily fractions as `illustration.relativeSignals`. The **Reports** tab keeps workspace summaries in memory until reload. **Reopen** restores the organ, day, timing settings and file counts. **Undo** reverses the last reopen or removal while the message is visible. Downloaded files remain on your device and omit file names, headers and raw sequences. Comparison PDFs and CSVs download directly and stay separate from this list.
+5. Open **Export report** to pause the timeline. Review the selected day, signal peak, response delay, and any file counts and length range. The chart, preview, accessible slider text and one-page PDF use the same one-decimal percentages. JSON includes these as `illustration.selectedPercentages` and the full-precision daily fractions as `illustration.relativeSignals`. The **Reports** tab keeps workspace summaries in memory until reload. **Reopen** restores the topic, concept, atlas or 3D mode, organ, day, timing settings and file counts. **Undo** reverses the last reopen or removal while the message is visible. Downloaded files remain on your device and omit file names, headers and raw sequences. Comparison PDFs and CSVs download directly and stay separate from this list.
 
 ## Verify a committed demo
 

@@ -1,4 +1,4 @@
-import type { Organ } from "./evidence.ts";
+import type { Organ, Topic } from "./evidence.ts";
 
 export const LIMIT = 10 * 1024 * 1024;
 export const sample =
@@ -85,6 +85,9 @@ export function fileSummary(check: Check) {
 
 export type Snapshot = {
   created: string;
+  topic: Topic;
+  three: boolean;
+  concept: number | null;
   organ: Organ;
   settings: Settings;
   day: number;

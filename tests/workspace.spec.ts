@@ -77,6 +77,70 @@ test("file format checks and report privacy", async ({ page }, info) => {
   await button("Remove from list").click();
   await expect(page.getByText("No reports yet")).toBeVisible();
 });
+test("manual topic, concepts, 3D anatomy and report stay together", async ({
+  page,
+}) => {
+  const dialog = page.getByRole("dialog");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  const choose = (name: string) =>
+    dialog.getByRole("button", { name, exact: true }).click();
+  const signals = page.locator(".legend strong");
+  const original = await signals.allTextContents();
+  await click("Upload FASTA");
+  await choose("Try sample");
+  await choose("Check format");
+  await choose("Choose evidence");
+  await expect(dialog).toContainText("1945");
+  await choose("Hepatitis B virus");
+  await expect(dialog).toContainText("1982");
+  await expect(dialog.getByRole("link")).toHaveCount(2);
+  await choose("Explore three concepts");
+  for (const name of ["Host entry", "Immune escape", "Tropism"]) {
+    await choose(name);
+    await expect(dialog.locator('[aria-pressed="true"]')).toHaveText(name);
+  }
+  await choose("Open 3D anatomy");
+  await expect(page.locator("canvas")).toBeVisible();
+  await expect(selected(page)).toHaveText("Liver");
+  await expect(signals).toHaveText(original);
+  await click("Export report");
+  const file = page.waitForEvent("download");
+  await choose("Download PDF");
+  const pdf = await readFile(await (await file).path(), "latin1");
+  expect(pdf).toMatch(/^%PDF/);
+  expect(pdf.match(/\/Type \/Page\b/g)).toHaveLength(1);
+  for (const text of [
+    "Hepatitis B virus",
+    "1982",
+    "3D anatomy",
+    "Tropism",
+    "2 records",
+    "28 characters",
+  ])
+    expect(pdf).toContain(text);
+  expect(pdf.match(/https:\/\/www\.cdc\.gov\//g)).toHaveLength(2);
+  expect(pdf).not.toMatch(/ACGTACGT|illustration_one|COVID|SARS|Influenza/i);
+  await click("Influenza virus");
+  await expect(selected(page)).toHaveText("Lungs");
+  await expect(signals).toHaveText(original);
+  await page.locator("nav button").last().click();
+  await click("Reopen");
+  await expect(selected(page)).toHaveText("Liver");
+  await expect(page.locator("canvas")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Hepatitis B virus" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await click("Export report");
+  await dialog.getByText("JSON data", { exact: false }).click();
+  const data = page.waitForEvent("download");
+  await choose("Download JSON");
+  const report = JSON.parse(await readFile(await (await data).path(), "utf8"));
+  expect(report.context).toBe("Hepatitis B virus");
+  expect(report.anatomy.view).toBe("3D");
+  expect(report.concept.name).toBe("Tropism");
+  expect(report.fastaFormatCheck.total).toBe(28);
+});
 test("atlas, full screen, WebGL and evidence links", async ({ page }) => {
   const click = async (name: string) =>
     page.getByRole("button", { name, exact: true }).click();

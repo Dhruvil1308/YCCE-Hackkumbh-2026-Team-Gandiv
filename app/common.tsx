@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { X, ArrowUpRight, BookOpen } from "lucide-react";
-import { organs, type Organ } from "../lib/evidence";
+import { organs, organEvidence, type Topic, type Organ } from "../lib/evidence";
 import { animate } from "animejs";
 
 export function enter(node: HTMLElement | null) {
@@ -65,8 +65,8 @@ export function Dialog({
     </dialog>
   );
 }
-export function Evidence({ organ }: { organ: Organ }) {
-  const data = organs[organ];
+export function Evidence({ organ, topic }: { organ: Organ; topic: Topic }) {
+  const data = organEvidence(topic, organ);
   return (
     <>
       <div className="organ-intro">
@@ -77,6 +77,7 @@ export function Evidence({ organ }: { organ: Organ }) {
         </div>
       </div>
       <p>{data.summary}</p>
+      <h3>Public health history</h3>
       <p>{data.detail}</p>
       <h3>Sources</h3>
       {data.sources.map((s) => (

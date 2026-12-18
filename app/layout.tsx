@@ -3,13 +3,14 @@ import "./appearance.css";
 import "./library.css";
 import "./reports.css";
 import "./verification.css";
+import "./study.css";
 import "@fontsource-variable/inter";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "PathoShield AI · Research workspace",
   description:
-    "Explore historical COVID-19 evidence, inspect FASTA file structure and visualize illustrative response curves. A Team Gandiv research prototype.",
+    "Explore influenza and hepatitis B public health history, view 3D anatomy and check FASTA file structure locally. An educational workspace from Team Gandiv.",
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (

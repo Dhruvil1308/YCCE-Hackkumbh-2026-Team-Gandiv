@@ -340,7 +340,7 @@ export default function Simulation({
         <div className="group">
           <h2>
             <Activity />
-            Response simulation
+            Response timeline
           </h2>
           <button
             className="pill"
@@ -364,6 +364,9 @@ export default function Simulation({
           <SlidersHorizontal />
         </button>
       </div>
+      <p className="study-note">
+        Fictional signals stay the same across files, viruses and organs.
+      </p>
       <div className="legend">
         <span>
           <i className="key" />

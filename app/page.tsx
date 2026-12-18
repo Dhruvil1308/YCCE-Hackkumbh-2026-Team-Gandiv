@@ -9,7 +9,6 @@ import {
   Upload as UploadIcon,
   Download,
   Database,
-  Virus,
   ArrowRight,
   ArrowLeft,
   Info,
@@ -26,7 +25,8 @@ import {
   Sun,
   Moon,
 } from "lucide-react";
-import { organs, type Organ } from "../lib/evidence";
+import { organEvidence, topics, type Topic, type Organ } from "../lib/evidence";
+import { Concepts, ConceptTabs, TopicHistory, TopicSelector } from "./Study";
 import {
   defaults,
   type Check as FileCheck,
@@ -52,6 +52,8 @@ const titles = {
   team: "Team Gandiv",
   export: "Export report",
   evidence: "Historical evidence",
+  topics: "Choose historical evidence",
+  concepts: "Explore three concepts",
 };
 type Modal = keyof typeof titles;
 
@@ -96,6 +98,9 @@ export default function Home() {
   const [pair, setPair] = useState<Pair | null>(null);
   const [preview, setPreview] = useState<Organ>("lungs");
   const [organ, setOrgan] = useState<Organ>("lungs");
+  const [topic, setTopic] = useState<Topic>("flu");
+  const [concept, setConcept] = useState<number | null>(null);
+  const [three, setThree] = useState(false);
   const [modal, setModal] = useState<Modal | null>(null);
   const [day, change] = useState(7);
   const [settings, update] = useState(defaults);
@@ -104,10 +109,27 @@ export default function Home() {
   const [snapshot, setSnapshot] = useState<Report | null>(null);
   const [toast, notify] = useState<Feedback | null>(null);
   const details = useRef<HTMLDivElement>(null);
-  const data = organs[organ];
+  const data = organEvidence(topic, organ);
+  const archive = route === "dataset" || route === "timeline";
+  function chooseTopic(next: Topic) {
+    setTopic(next);
+    setOrgan(topics[next].focus);
+    setPair(null);
+    setQueries((previous) => ({ ...previous, evidence: "" }));
+  }
+  function explore3d() {
+    close();
+    if (tab !== 0) navigate(0);
+    setThree(true);
+    requestAnimationFrame(() =>
+      document
+        .querySelector(".card.atlas")
+        ?.scrollIntoView({ block: "nearest" }),
+    );
+  }
   useEffect(() => {
     enter(details.current);
-  }, [organ, tab]);
+  }, [organ, tab, topic]);
   useEffect(() => {
     if (toast && toast.route !== route) {
       notify(null);
@@ -122,6 +144,9 @@ export default function Home() {
     setSnapshot(
       item ?? {
         data: {
+          topic,
+          concept,
+          three,
           day,
           settings,
           organ,
@@ -134,13 +159,16 @@ export default function Home() {
     setModal("export");
   }
   function restore(s: Omit<Snapshot, "created">) {
+    setTopic(s.topic);
+    setConcept(s.concept);
+    setThree(s.three);
     setOrgan(s.organ);
     change(s.day);
     update(s.settings);
     save(s.check);
   }
   function reopen(s: Snapshot) {
-    const previous = { day, settings, organ, check };
+    const previous = { day, settings, organ, check, topic, concept, three };
     restore(s);
     navigate(0);
     notify({
@@ -254,17 +282,25 @@ export default function Home() {
               {["Research workspace", "Evidence library", "Reports"][tab]}
             </h1>
             {tab !== 2 ? (
-              <div className="metadata">
-                <span>
-                  <Virus />
-                  SARS-CoV-2
-                </span>
-                <i />
-                <span>
-                  <Database />
-                  Historical evidence
-                </span>
-              </div>
+              archive ? (
+                <div className="metadata">
+                  <span>
+                    <Database />
+                    COVID-19 archive · Separate historical dataset
+                  </span>
+                </div>
+              ) : (
+                <div className="topic-row">
+                  <TopicSelector topic={topic} choose={chooseTopic} />
+                  <button
+                    className="link history-link"
+                    onClick={() => setModal("topics")}
+                  >
+                    <BookOpen />
+                    Public health history
+                  </button>
+                </div>
+              )
             ) : (
               <p>Reopen workspace reports in this tab until you reload it.</p>
             )}
@@ -304,7 +340,15 @@ export default function Home() {
         </div>
         {tab === 0 ? (
           <div className="dashboard">
-            <Atlas organ={organ} select={setOrgan} sources={viewSources} />
+            <Atlas
+              key={topic}
+              topic={topic}
+              organ={organ}
+              select={setOrgan}
+              sources={viewSources}
+              three={three}
+              setThree={setThree}
+            />
             <section className="card insights">
               <div className="row">
                 <h2>
@@ -323,13 +367,22 @@ export default function Home() {
                     <h3>{data.name}</h3>
                     <p>{data.system}</p>
                   </div>
-                  <span className="badge">
+                  <span
+                    className={data.documented ? "badge" : "badge orientation"}
+                  >
                     <i />
-                    Documented
+                    {data.documented ? "Documented" : "Anatomy only"}
                   </span>
                 </div>
                 <p>{data.summary}</p>
               </div>
+              <ConceptTabs
+                index={concept ?? -1}
+                read={(i) => {
+                  setConcept(i);
+                  setModal("concepts");
+                }}
+              />
             </section>
             <Simulation
               paused={modal !== null}
@@ -341,6 +394,7 @@ export default function Home() {
           </div>
         ) : isPanel(route) ? (
           <Library
+            topic={topic}
             panel={route}
             datasetYear={datasetYear}
             setDatasetYear={setDatasetYear}
@@ -381,7 +435,29 @@ export default function Home() {
       {modal && (
         <Dialog title={titles[modal]} close={close} large={modal === "demo"}>
           {modal === "upload" && (
-            <Upload check={check} save={save} close={close} />
+            <Upload
+              check={check}
+              save={save}
+              close={close}
+              next={() => setModal("topics")}
+            />
+          )}
+          {modal === "topics" && (
+            <TopicHistory
+              topic={topic}
+              choose={chooseTopic}
+              next={() => {
+                setConcept(0);
+                setModal("concepts");
+              }}
+            />
+          )}
+          {modal === "concepts" && (
+            <Concepts
+              index={concept ?? 0}
+              read={setConcept}
+              explore={explore3d}
+            />
           )}
           {modal === "demo" && <DemoCheck initialYear={datasetYear} />}
           {modal === "team" && (
@@ -396,7 +472,8 @@ export default function Home() {
                 <Info />
                 PathoShield AI is an educational prototype. It displays
                 historical observations and illustrative curves without
-                predictive scoring or clinical advice.
+                predictive scoring or clinical advice. It does not meet the
+                MED-02 scoring requirements.
               </div>
             </>
           )}
@@ -407,10 +484,11 @@ export default function Home() {
                 Explore the atlas
               </h3>
               <p>
-                Select a label to view historical COVID-19 observations. In 3D,
-                drag to rotate, pinch to zoom and choose Isolate organ for a
-                close-up. Click an organ or use the menu. The artwork is
-                illustrative.
+                Choose influenza or hepatitis B to read the linked CDC overview.
+                The variant timeline and weekly dataset are a separate COVID-19
+                archive. In 3D, drag to rotate, pinch to zoom and choose Isolate
+                organ for a close-up. Click an organ or use the menu. The
+                artwork is illustrative.
               </p>
               <h3>
                 <Dna />
@@ -441,7 +519,7 @@ export default function Home() {
           )}
           {modal === "evidence" && (
             <>
-              <Evidence organ={preview} />
+              <Evidence topic={topic} organ={preview} />
               <div className="notice">
                 <ShieldCheck />
                 Historical observations apply to study populations. They cannot

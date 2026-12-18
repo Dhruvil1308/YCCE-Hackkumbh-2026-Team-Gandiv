@@ -121,6 +121,9 @@ const checks = [
     fail: "Try exporting JSON instead.",
     run: async () => {
       const doc = await createPdf({
+        topic: "flu",
+        three: false,
+        concept: null,
         day: 7,
         settings: defaults,
         organ: "lungs",

@@ -8,7 +8,13 @@ import {
   CalendarDays,
   Layers,
 } from "lucide-react";
-import { organs, organKeys, type Organ, timeline } from "../lib/evidence";
+import {
+  organEvidence,
+  organKeys,
+  type Topic,
+  type Organ,
+  timeline,
+} from "../lib/evidence";
 import { Icon } from "./common";
 import EvidenceComparison from "./EvidenceComparison";
 import WeeklyData from "./WeeklyData";
@@ -30,6 +36,7 @@ export function isPanel(page: string): page is Panel {
 }
 
 type Props = {
+  topic: Topic;
   panel: Panel;
   datasetYear: string;
   setDatasetYear: (year: string) => void;
@@ -42,6 +49,7 @@ type Props = {
   search: (text: string) => void;
 };
 export default function Library({
+  topic,
   panel,
   datasetYear,
   setDatasetYear,
@@ -53,6 +61,7 @@ export default function Library({
   term,
   search,
 }: Props) {
+  const evidence = (k: Organ) => organEvidence(topic, k);
   const history = panel === "timeline";
   const comparing = panel === "compare";
   const query = term.trim().toLowerCase();
@@ -60,10 +69,10 @@ export default function Library({
   const list = organKeys.filter((k) =>
     match(
       [
-        organs[k].name,
-        organs[k].system,
-        organs[k].summary,
-        ...organs[k].sources.map((v) => v.title + " " + v.publisher),
+        evidence(k).name,
+        evidence(k).system,
+        evidence(k).summary,
+        ...evidence(k).sources.map((v) => v.title + " " + v.publisher),
       ].join(" "),
     ),
   );
@@ -108,7 +117,7 @@ export default function Library({
         <WeeklyData year={datasetYear} choose={setDatasetYear} />
       ) : comparing ? (
         <div className="card">
-          <EvidenceComparison pair={pair} setPair={setPair} />
+          <EvidenceComparison topic={topic} pair={pair} setPair={setPair} />
         </div>
       ) : !count ? (
         <div className="card empty">
@@ -152,19 +161,19 @@ export default function Library({
       ) : (
         <div className="collection">
           {list.map((k) => (
-            <article className="card" key={k} aria-label={organs[k].name}>
+            <article className="card" key={k} aria-label={evidence(k).name}>
               <div className="group">
                 <Icon organ={k} />
                 <div>
-                  <h2>{organs[k].name}</h2>
-                  <small>{organs[k].system}</small>
+                  <h2>{evidence(k).name}</h2>
+                  <small>{evidence(k).system}</small>
                 </div>
               </div>
-              <p>{organs[k].summary}</p>
+              <p>{evidence(k).summary}</p>
               <div className="row">
                 <button className="btn" onClick={() => open(k)}>
-                  <BookOpen /> {organs[k].sources.length}{" "}
-                  {organs[k].sources.length === 1 ? "source" : "sources"}
+                  <BookOpen /> {evidence(k).sources.length}{" "}
+                  {evidence(k).sources.length === 1 ? "source" : "sources"}
                 </button>
                 <button className="link" onClick={() => explore(k)}>
                   Explore <ArrowRight />
@@ -184,7 +193,7 @@ export default function Library({
                 </div>
               </div>
               <p>
-                Review observations, study limitations and sources for two
+                Review observations, public health history and sources for two
                 organs in one place. Save the comparison as a one-page PDF.
               </p>
               <div className="row">

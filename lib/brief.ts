@@ -1,14 +1,21 @@
-import { organs, type Organ } from "./evidence.ts";
+import { organEvidence, topics, type Topic, type Organ } from "./evidence.ts";
 
-export function compareEvidence(left: Organ, right: Organ) {
+export function compareEvidence(left: Organ, right: Organ, topic: Topic) {
   if (left === right) throw new Error("Select two different organs.");
-  const refs = new Map<string, (typeof organs)[Organ]["sources"][number]>();
+  const refs = new Map<string, (typeof topics)[Topic]["sources"][number]>();
   for (const key of [left, right]) {
-    for (const source of organs[key].sources) refs.set(source.url, source);
+    for (const source of organEvidence(topic, key).sources)
+      refs.set(source.url, source);
   }
   const sources = [...refs.values()];
   const columns = [left, right].map((key) => {
-    const { name, system, summary, detail, sources: citations } = organs[key];
+    const {
+      name,
+      system,
+      summary,
+      detail,
+      sources: citations,
+    } = organEvidence(topic, key);
     return {
       key,
       name,
@@ -18,7 +25,7 @@ export function compareEvidence(left: Organ, right: Organ) {
       refs: citations.map((c) => sources.findIndex((s) => s.url === c.url) + 1),
     };
   });
-  return { columns, sources };
+  return { topic: topics[topic].name, columns, sources };
 }
 
 export async function downloadBrief(brief: ReturnType<typeof compareEvidence>) {
@@ -48,7 +55,8 @@ export async function downloadBrief(brief: ReturnType<typeof compareEvidence>) {
   line("Team Gandiv   /   MED-02", 428, 49, 10, gray);
   line("Historical evidence comparison", 40, 94, 23, ink, true);
   line(
-    "COVID-19   /   Published observations only. No uploaded file or simulation is used.",
+    brief.topic +
+      "   /   Published observations only. No uploaded file or simulation is used.",
     40,
     119,
     11,
@@ -66,7 +74,7 @@ export async function downloadBrief(brief: ReturnType<typeof compareEvidence>) {
   });
   const limitsY = Math.max(...headings) + 18;
   const bottoms = columns.map((col, i) => {
-    line("Study context and limits", xs[i], limitsY, 11, ink, true);
+    line("Public health history", xs[i], limitsY, 11, ink, true);
     const y = line(col.detail, xs[i], limitsY + 19, 11, gray, false, 239);
     return line(
       "Sources   " + col.refs.map((n) => "[" + n + "]").join("  "),

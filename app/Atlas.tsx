@@ -15,7 +15,13 @@ import {
   Bone,
   Hand,
 } from "lucide-react";
-import { type Organ, organs, organKeys } from "../lib/evidence";
+import {
+  type Organ,
+  type Topic,
+  organEvidence,
+  organs,
+  organKeys,
+} from "../lib/evidence";
 import { Icon } from "./common";
 import type { LungLayer } from "./anatomy";
 const Model = lazy(() => import("./Model"));
@@ -160,9 +166,16 @@ export default function Atlas({
   organ,
   select,
   sources,
-}: Props & { sources?: (organ: Organ) => void }) {
+  topic,
+  three,
+  setThree,
+}: Props & {
+  topic: Topic;
+  three: boolean;
+  setThree: (value: boolean) => void;
+  sources?: (organ: Organ) => void;
+}) {
   const [zoom, setZoom] = useState(1);
-  const [three, setThree] = useState(false);
   const [solo, isolate] = useState(false);
   const [spin, setSpin] = useState(false);
   const [skeleton, setSkeleton] = useState(true);
@@ -174,7 +187,7 @@ export default function Atlas({
     open3d();
     window.addEventListener("hashchange", open3d);
     return () => window.removeEventListener("hashchange", open3d);
-  }, []);
+  }, [setThree]);
   const inspectLungs = solo && organ === "lungs";
   const [reset, setReset] = useState(0);
   const [full, setFull] = useState(false);
@@ -195,7 +208,7 @@ export default function Atlas({
     setSpin(false);
     setZoom(1);
   }
-  const data = organs[organ];
+  const data = organEvidence(topic, organ);
   const contents = (
     <>
       <div className="panel-heading row">

@@ -8,7 +8,7 @@ import {
   LIMIT,
   defaults,
 } from "../lib/workspace.ts";
-import { organs, organKeys } from "../lib/evidence.ts";
+import { organEvidence, topicKeys, organKeys } from "../lib/evidence.ts";
 
 test("counts wrapped multi-record text, without retaining contents", () => {
   const check = inspectFasta(
@@ -47,10 +47,13 @@ test("graphic signals stay bounded across the UI range and respond to settings",
 });
 test("every region includes an external citation", () => {
   assert.equal(organKeys.length, 5);
-  for (const k of organKeys)
-    assert.ok(
-      organs[k].sources.some((s) => new URL(s.url).protocol === "https:"),
-    );
+  for (const topic of topicKeys)
+    for (const k of organKeys)
+      assert.ok(
+        organEvidence(topic, k).sources.some(
+          (s) => new URL(s.url).protocol === "https:",
+        ),
+      );
 });
 test("comparison includes two independently calculated timelines and exact settings", async () => {
   const { comparisonCsv } = await import("../lib/workspace.ts");

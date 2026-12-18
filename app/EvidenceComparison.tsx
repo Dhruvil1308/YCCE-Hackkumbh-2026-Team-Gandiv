@@ -7,21 +7,23 @@ import {
   ChevronDown,
   BookOpen,
 } from "lucide-react";
-import { organKeys, organs, type Organ } from "../lib/evidence";
+import { organKeys, organs, type Topic, type Organ } from "../lib/evidence";
 import { compareEvidence, downloadBrief } from "../lib/brief";
 import { Icon } from "./common";
 import type { Pair } from "./Library";
 
 export default function EvidenceComparison({
+  topic,
   pair,
   setPair,
 }: {
+  topic: Topic;
   pair: Pair;
   setPair: (pair: Pair) => void;
 }) {
   const [busy, loading] = useState(false);
   const [error, failed] = useState(false);
-  const brief = compareEvidence(...pair);
+  const brief = compareEvidence(...pair, topic);
   const swap = () => setPair([pair[1], pair[0]]);
   async function download() {
     loading(true);
@@ -71,7 +73,7 @@ export default function EvidenceComparison({
               <p>{col.summary}</p>
             </div>
             <div className="pair-section">
-              <h3>Study context and limits</h3>
+              <h3>Public health history</h3>
               <p>{col.detail}</p>
             </div>
             <div className="pair-refs">

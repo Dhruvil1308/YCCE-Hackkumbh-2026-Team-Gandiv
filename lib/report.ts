@@ -1,4 +1,4 @@
-import { organs } from "./evidence";
+import { organEvidence, topics, concepts } from "./evidence";
 import {
   curves,
   days,
@@ -8,7 +8,7 @@ import {
   type Snapshot,
 } from "./workspace";
 const scope =
-  "Historical COVID-19 observations and illustrative signals only. No diagnosis, variant identification or risk prediction.";
+  "Educational overview. The topic is chosen manually. No diagnosis, virus identification or risk prediction.";
 function observations(s: Snapshot) {
   return Array.from({ length: days + 1 }, (_, day) => {
     const [infection, response] = curves(day, s.settings);
@@ -16,13 +16,20 @@ function observations(s: Snapshot) {
   });
 }
 export function jsonReport(s: Snapshot) {
-  const { name, system, summary, detail, sources } = organs[s.organ];
+  const { name, system, summary, detail, sources, documented, parts } =
+    organEvidence(s.topic, s.organ);
   const [infection, response] = curves(s.day, s.settings);
   const data = {
     scope,
     created: s.created,
-    context: "SARS-CoV-2",
-    historicalEvidence: { name, system, summary, detail, sources },
+    context: topics[s.topic].name,
+    historicalEvidence: { name, system, summary, detail, sources, documented },
+    anatomy: {
+      view: s.three ? "3D" : "Atlas",
+      region: name,
+      structures: parts,
+    },
+    concept: s.concept === null ? null : concepts[s.concept],
     fastaFormatCheck: s.check,
     illustration: {
       settings: s.settings,
@@ -75,29 +82,44 @@ export async function createPdf(s: Snapshot) {
   function rule(y: number) {
     doc.setDrawColor("#dee1ec").setLineWidth(0.7).line(46, y, 549, y);
   }
-  const org = organs[s.organ];
+  const org = organEvidence(s.topic, s.organ);
   text("PathoShield AI", 46, 49, 18, violet, true);
   text("Team Gandiv   /   MED-02", 418, 48, 10, soft);
   rule(68);
   text("Research report", 46, 105, 24, ink, true);
   text(
-    "SARS-CoV-2    /    " + s.created.replace("T", " ").slice(0, 19) + " UTC",
+    topics[s.topic].name +
+      "    /    " +
+      s.created.replace("T", " ").slice(0, 19) +
+      " UTC",
     46,
     129,
     10,
     soft,
   );
-  text(org.name + "   /   " + org.system, 46, 168, 14, ink, true);
-  text(org.summary + " " + org.detail, 46, 192);
-  text("Sources", 46, 287, 11, ink, true);
+  text(org.name + "   /   " + org.system, 46, 160, 14, ink, true);
+  text(
+    (s.three ? "3D anatomy" : "Atlas") +
+      "   /   " +
+      org.parts +
+      (org.documented ? "" : "   /   Orientation only"),
+    46,
+    178,
+    10,
+    soft,
+  );
+  text(org.summary, 46, 201, 10.5);
+  text("US public health history", 46, 240, 11, ink, true);
+  text(org.detail, 46, 257, 10, soft);
+  text("Sources", 46, 298, 11, ink, true);
   org.sources.forEach((source, i) => {
     const label =
       source.publisher + " (" + source.year + ")    " + source.title;
-    text(label, 46, 306 + i * 32, 9, violet);
-    doc.link(46, 295 + i * 32, 502, 28, { url: source.url });
+    text(label, 46, 316 + i * 18, 9, violet);
+    doc.link(46, 305 + i * 18, 502, 15, { url: source.url });
   });
-  rule(366);
-  text("Illustrative response", 46, 394, 14, ink, true);
+  rule(350);
+  text("Illustrative timeline", 46, 383, 14, ink, true);
   text(
     timingSummary(s.settings) + "   /   Relative scale from 0 to 100%",
     46,
@@ -138,7 +160,7 @@ export async function createPdf(s: Snapshot) {
   });
   text("Day " + s.day, 46, 600, 11, ink, true);
   text(
-    "Illustrative curves are independent of the selected organ and any uploaded file.",
+    "Fictional signals are independent of the virus, the selected organ and any uploaded file.",
     46,
     619,
     10,
@@ -154,8 +176,12 @@ export async function createPdf(s: Snapshot) {
     10,
     soft,
   );
-  rule(751);
-  text(scope, 46, 776, 10, soft);
+  if (s.concept !== null) {
+    const entry = concepts[s.concept];
+    text(entry.name + "   /   " + entry.text, 46, 738, 9, soft);
+  }
+  rule(775);
+  text(scope, 46, 797, 9, soft);
   return doc;
 }
 export async function pdfReport(s: Snapshot) {

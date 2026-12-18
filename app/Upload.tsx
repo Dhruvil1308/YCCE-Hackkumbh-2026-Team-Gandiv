@@ -11,10 +11,12 @@ export default function Upload({
   check,
   save,
   close,
+  next,
 }: {
   check: Check | null;
   save: (value: Check | null) => void;
   close: () => void;
+  next: () => void;
 }) {
   const [content, set] = useState("");
   const [example, setExample] = useState(false);
@@ -86,9 +88,9 @@ export default function Upload({
           Only these counts are attached to the report. The historical evidence
           and illustrative curves are independent of this check.
         </p>
-        <div className="row">
+        <div className="study-start">
           <button
-            className="btn"
+            className="link"
             onClick={() => {
               save(null);
               finish(false);
@@ -96,8 +98,11 @@ export default function Upload({
           >
             Remove result
           </button>
-          <button className="btn primary" onClick={close}>
+          <button className="btn" onClick={close}>
             Done
+          </button>
+          <button className="btn primary" onClick={next}>
+            Choose evidence
           </button>
         </div>
       </>
@@ -105,8 +110,9 @@ export default function Upload({
   return (
     <>
       <p>
-        Check the structure and record lengths of a FASTA file. This step does
-        not identify variants or assess risk.
+        Check a DNA, RNA or protein FASTA file locally. The check covers
+        headers, text characters and record lengths. It cannot identify a virus
+        or verify biological content.
       </p>
       <label
         className={"drop " + (drag ? "drag" : "")}
