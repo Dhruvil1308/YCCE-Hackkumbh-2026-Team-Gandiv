@@ -1,11 +1,4 @@
-import {
-  useState,
-  useEffect,
-  useRef,
-  lazy,
-  Suspense,
-  type CSSProperties,
-} from "react";
+import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import {
   Maximize2,
   Minus,
@@ -16,6 +9,7 @@ import {
   Layers2,
   X,
   Rotate3D,
+  Focus,
 } from "lucide-react";
 import { type Organ, organs, organKeys } from "../lib/evidence";
 const Model = lazy(() => import("./Model"));
@@ -136,6 +130,7 @@ function Diagram({ organ, select, zoom }: Props & { zoom: number }) {
 export default function Atlas({ organ, select }: Props) {
   const [zoom, setZoom] = useState(1);
   const [three, setThree] = useState(false);
+  const [solo, isolate] = useState(false);
   const [reset, setReset] = useState(0);
   const [full, setFull] = useState(false);
   const panel = useRef<HTMLDialogElement>(null);
@@ -150,6 +145,7 @@ export default function Atlas({ organ, select }: Props) {
   }
   function switchView(on: boolean) {
     setThree(on);
+    isolate(false);
     setZoom(1);
   }
   const contents = (
@@ -178,13 +174,38 @@ export default function Atlas({ organ, select }: Props) {
           </button>
         </div>
       </div>
-      <div className="canvas">
+      <div className={three ? "canvas spatial" : "canvas"}>
         {three ? (
           <Suspense fallback={<span className="hint">Loading 3D model…</span>}>
-            <Model organ={organ} select={select} zoom={zoom} reset={reset} />
+            <Model
+              organ={organ}
+              select={select}
+              zoom={zoom}
+              reset={reset}
+              solo={solo}
+              setZoom={setZoom}
+            />
           </Suspense>
         ) : (
           <Diagram organ={organ} select={change} zoom={zoom} />
+        )}
+        {three && (
+          <>
+            <button
+              className="isolate"
+              aria-pressed={solo}
+              onClick={() => {
+                isolate(!solo);
+                setZoom(1);
+              }}
+            >
+              <Focus />
+              {solo ? "Show body" : "Isolate organ"}
+            </button>
+            <span className="scale-readout" aria-label="Zoom level">
+              {Math.round(zoom * 100)}%
+            </span>
+          </>
         )}
         <div className="zoom">
           <button
@@ -192,7 +213,7 @@ export default function Atlas({ organ, select }: Props) {
             title="Zoom in"
             aria-label="Zoom in"
             disabled={zoom >= 2}
-            onClick={() => setZoom((v) => v + 0.25)}
+            onClick={() => setZoom((v) => Math.min(2, v + 0.25))}
           >
             <Plus />
           </button>
@@ -201,7 +222,7 @@ export default function Atlas({ organ, select }: Props) {
             title="Zoom out"
             aria-label="Zoom out"
             disabled={zoom <= 0.75}
-            onClick={() => setZoom((v) => v - 0.25)}
+            onClick={() => setZoom((v) => Math.max(0.75, v - 0.25))}
           >
             <Minus />
           </button>
@@ -211,6 +232,7 @@ export default function Atlas({ organ, select }: Props) {
             aria-label="Reset view"
             onClick={() => {
               setZoom(1);
+              isolate(false);
               setReset((v) => v + 1);
             }}
           >
@@ -234,7 +256,7 @@ export default function Atlas({ organ, select }: Props) {
         {three && (
           <span className="hint">
             <Rotate3D />
-            Drag to rotate · Schematic
+            Drag to rotate · Pinch to zoom
           </span>
         )}
       </div>

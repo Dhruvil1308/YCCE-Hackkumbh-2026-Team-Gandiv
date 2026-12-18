@@ -508,8 +508,9 @@ export default function Home() {
               </h3>
               <p>
                 Select a label to view historical COVID-19 observations. In 3D,
-                drag to rotate the schematic, then click an organ or use the
-                menu. The artwork is illustrative.
+                drag to rotate, pinch to zoom and choose Isolate organ for a
+                close-up. Click an organ or use the menu. The artwork is
+                illustrative.
               </p>
               <h3>
                 <Dna />

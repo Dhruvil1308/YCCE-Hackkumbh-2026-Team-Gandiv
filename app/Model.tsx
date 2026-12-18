@@ -1,6 +1,6 @@
 import * as T from "three";
 import { useEffect, useRef, useState } from "react";
-import { type Organ, organKeys } from "../lib/evidence";
+import { type Organ, organKeys, organs } from "../lib/evidence";
 
 type Point = [number, number, number];
 type Section = [
@@ -59,18 +59,18 @@ function anatomy() {
       void main(){ n=normalMatrix*normal; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
     fragmentShader: `varying vec3 n;
       void main(){float edge=pow(1.-abs(normalize(n).z),2.);
-      gl_FragColor=vec4(.45,.65,1.,.055+.58*edge);}`,
+      gl_FragColor=vec4(.07+.27*edge,.50+.34*edge,1.,.047+.74*edge);}`,
   });
   const bone = new T.MeshPhysicalMaterial({
-    color: "#d3e7ff",
+    color: "#6bbee5",
     roughness: 0.4,
     clearcoat: 0.7,
   });
-  const line = new T.MeshPhysicalMaterial({ color: "#8ca9fa", roughness: 0.6 });
+  const line = new T.MeshPhysicalMaterial({ color: "#167fae", roughness: 0.6 });
   const rib = new T.MeshBasicMaterial({
-    color: "#8baaf8",
+    color: "#6beaff",
     transparent: true,
-    opacity: 0.23,
+    opacity: 0.105,
     depthWrite: false,
   });
   function add(shape: T.BufferGeometry, m: T.Material | Organ) {
@@ -139,11 +139,25 @@ function anatomy() {
   tube(
     [
       [0, 2.45, 0.46],
-      [0, 1.89, 0.22],
-      [0, 0.51, 0.25],
+      [0, 1.44, 0.22],
     ],
     0.12,
     bone,
+  );
+  const airway = new T.MeshPhysicalMaterial({
+    color: "#b5eaff",
+    roughness: 0.45,
+  });
+  const branch = (points: Point[], radius: number) => {
+    tube(points, radius, airway).userData.key = "lungs";
+  };
+  branch(
+    [
+      [0, 1.46, 0.22],
+      [0, 1, 0.22],
+      [0, 0.52, 0.25],
+    ],
+    0.112,
   );
   oval([0, 2.61, 0.82], [0.115, 0.19, 0.17], "nasal").rotation.x = -0.4;
   for (const s of [-1, 1]) {
@@ -186,29 +200,51 @@ function anatomy() {
       ]),
       "lungs",
     );
-    tube(
+    branch(
       [
         [0, 0.54, 0.25],
-        [0.27 * s, 0.38, 0.46],
-        [0.69 * s, 0.01, 0.692],
-        [0.92 * s, -0.48, 0.61],
+        [s * 0.3, 0.33, 0.51],
+        [s * 0.57, 0.08, 0.66],
+        [s * 0.73, -0.26, 0.665],
+        [s * 0.92, -0.64, 0.63],
       ],
-      0.068,
-      bone,
+      0.054,
     );
-    for (let i = 0; i < 4; i++) {
-      const x = 0.47 + i * 0.114,
-        y = 0.23 - i * 0.168;
-      for (const side of [-1, 1]) {
-        const end = x + side * 0.29;
-        tube(
+    for (const [x, y, dx, dy] of [
+      [0.33, 0.3, 0.19, 0.53],
+      [0.47, 0.17, 0.53, 0.31],
+      [0.59, 0.04, 0.59, -0.06],
+      [0.61, -0.02, -0.27, -0.32],
+      [0.73, -0.26, 0.52, -0.21],
+      [0.75, -0.32, -0.16, -0.44],
+      [0.83, -0.5, 0.25, -0.31],
+    ]) {
+      const startZ = x < 0.4 ? 0.53 : 0.67;
+      const endZ = y > 0.1 ? 0.45 : 0.54;
+      branch(
+        [
+          [s * x, y, startZ],
+          [s * (x + dx * 0.5), y + dy * 0.52, 0.67],
+          [s * (x + dx), y + dy, endZ],
+        ],
+        0.028,
+      );
+      for (const direction of [-1, 1]) {
+        branch(
           [
-            [s * x, y, 0.68],
-            [s * (x + side * 0.145), y + 0.04, 0.67],
-            [s * end, y - 0.026, 0.585],
+            [s * (x + dx * 0.5), y + dy * 0.52, 0.67],
+            [
+              s * (x + dx * 0.72 - direction * dy * 0.17),
+              y + dy * 0.72 + direction * dx * 0.17,
+              0.64,
+            ],
+            [
+              s * (x + dx * 0.81 - direction * dy * 0.39),
+              y + dy * 0.81 + direction * dx * 0.39,
+              endZ,
+            ],
           ],
-          0.031,
-          bone,
+          0.012,
         );
       }
     }
@@ -284,16 +320,23 @@ export default function Model({
   select,
   zoom,
   reset,
+  solo,
+  setZoom,
 }: {
   organ: Organ;
   select: (key: Organ) => void;
   zoom: number;
   reset: number;
+  solo: boolean;
+  setZoom: (value: number) => void;
 }) {
   const host = useRef<HTMLCanvasElement>(null);
   const [failed, setFailed] = useState(false);
   const callback = useRef(select);
-  const update = useRef<(key: Organ, z: number, r: number) => void>(() => {});
+  const tip = useRef<HTMLSpanElement>(null);
+  const update = useRef<
+    (key: Organ, z: number, r: number, only: boolean) => void
+  >(() => {});
   useEffect(() => {
     const canvas = host.current!;
     let renderer: T.WebGLRenderer;
@@ -317,7 +360,43 @@ export default function Model({
       fill,
       new T.HemisphereLight(0xffffff, 0xb5b5fa, 1.65),
     );
-    const render = () => renderer.render(scene, camera);
+    const pickable = body.children.filter((m) => m.userData.key);
+    // Store bounds before rotation so each isolated organ spins about its own center.
+    const bounds = new Map<Organ, T.Box3>();
+    for (const id of organKeys) {
+      const box = new T.Box3();
+      for (const mesh of pickable)
+        if (mesh.userData.key === id) box.expandByObject(mesh);
+      bounds.set(id, box);
+    }
+    let active = organ,
+      only = false,
+      magnification = zoom;
+    const render = () => {
+      if (only) {
+        const bounds3D = bounds.get(active)!;
+        const center = bounds3D.getCenter(new T.Vector3());
+        const radius = bounds3D.getBoundingSphere(new T.Sphere()).radius;
+        body.position.copy(center).applyQuaternion(body.quaternion).negate();
+        camera.zoom =
+          ((Math.min(camera.right, camera.top) * 0.78) / radius) *
+          magnification;
+        camera.position.y = 0;
+      } else {
+        body.position.set(0, 0, 0);
+        camera.zoom = magnification;
+        const centers = {
+          brain: 3.2,
+          nasal: 2.6,
+          lungs: 0.1,
+          liver: -1.4,
+          gut: -2.6,
+        };
+        camera.position.y = (1 - 1 / magnification) * centers[active];
+      }
+      camera.updateProjectionMatrix();
+      renderer.render(scene, camera);
+    };
     const observer = new ResizeObserver(() => {
       const { clientWidth: w, clientHeight: h } = canvas;
       if (!w || !h) return;
@@ -332,53 +411,113 @@ export default function Model({
     });
     observer.observe(canvas);
     let r0 = -1;
-    update.current = (key, z, r) => {
+    const clearTip = () => {
+      if (tip.current) tip.current.hidden = true;
+      canvas.style.cursor = "";
+    };
+    update.current = (key, z, r, isolate) => {
+      clearTip();
       if (r0 !== r) body.rotation.set(0, 0.25, 0);
       r0 = r;
-      for (const [id, part] of parts)
-        part.color.set(id === key ? "#8548ff" : "#91b5fa");
-      camera.zoom = z;
-      const centers = {
-        brain: 3.2,
-        nasal: 2.6,
-        lungs: 0.1,
-        liver: -1.4,
-        gut: -2.6,
-      };
-      camera.position.y = (1 - 1 / z) * centers[key];
-      camera.updateProjectionMatrix();
+      active = key;
+      only = isolate;
+      magnification = z;
+      for (const mesh of body.children)
+        mesh.visible = !only || mesh.userData.key === key;
+      for (const [id, part] of parts) {
+        part.color.set(id === key ? "#a075ff" : "#227ca6");
+        part.emissive.set(id === key ? "#361377" : "#002745");
+      }
       render();
     };
-    let x = 0,
-      start = 0,
-      rot = 0;
-    const down = (e: PointerEvent) => {
-      canvas.setPointerCapture(e.pointerId);
-      x = e.clientX;
-      start = e.clientY;
-      rot = body.rotation.y;
-    };
-    const move = (e: PointerEvent) => {
-      if (canvas.hasPointerCapture(e.pointerId)) {
-        body.rotation.y = rot + (e.clientX - x) * 0.011;
-        render();
-      }
-    };
-    const up = (e: PointerEvent) => {
-      if (Math.hypot(e.clientX - x, e.clientY - start) > 5) return;
-      const bounds = canvas.getBoundingClientRect();
-      const ray = new T.Raycaster();
+    const ray = new T.Raycaster();
+    function hit(e: PointerEvent) {
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left,
+        y = e.clientY - rect.top;
       ray.setFromCamera(
-        new T.Vector2(
-          ((e.clientX - bounds.left) * 2) / bounds.width - 1,
-          1 - ((e.clientY - bounds.top) * 2) / bounds.height,
-        ),
+        new T.Vector2((2 * x) / rect.width - 1, 1 - (2 * y) / rect.height),
         camera,
       );
-      const hit = ray
-        .intersectObjects(body.children)
-        .find((h) => h.object.userData.key);
-      if (hit) callback.current(hit.object.userData.key);
+      const first = ray.intersectObjects(
+        pickable.filter((mesh) => mesh.visible),
+        false,
+      )[0];
+      return { id: first?.object.userData.key as Organ | undefined, x, y };
+    }
+    const pointers = new Map<number, T.Vector2>();
+    const start = new T.Vector2();
+    let yaw = 0,
+      pitch = 0,
+      pinchScale = 1,
+      moved = false;
+    function beginGesture() {
+      const [a, b] = pointers.values();
+      if (!a) return;
+      start.copy(a);
+      yaw = body.rotation.y;
+      pitch = body.rotation.x;
+      if (b) pinchScale = magnification / Math.max(1, a.distanceTo(b));
+    }
+    const down = (e: PointerEvent) => {
+      if (e.button !== 0) return;
+      clearTip();
+      canvas.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId, new T.Vector2(e.clientX, e.clientY));
+      moved = pointers.size > 1;
+      beginGesture();
+    };
+    const move = (e: PointerEvent) => {
+      const p = pointers.get(e.pointerId);
+      if (!p) {
+        if (e.pointerType !== "mouse" || pointers.size || !tip.current) return;
+        const { id, x, y } = hit(e);
+        if (!id) {
+          clearTip();
+          return;
+        }
+        canvas.style.cursor = "pointer";
+        const t = tip.current;
+        t.textContent = organs[id].name;
+        t.hidden = false;
+        t.style.left =
+          Math.min(canvas.clientWidth - t.offsetWidth - 8, x + 13) + "px";
+        t.style.top = (y > 46 ? y - 39 : y + 15) + "px";
+        return;
+      }
+      p.set(e.clientX, e.clientY);
+      const [a, b] = pointers.values();
+      if (b) {
+        setZoom(
+          T.MathUtils.clamp(
+            Math.round(a.distanceTo(b) * pinchScale * 100) / 100,
+            0.75,
+            2,
+          ),
+        );
+        return;
+      }
+      if (a.distanceTo(start) > 5) moved = true;
+      if (!moved) return;
+      body.rotation.y = yaw + (a.x - start.x) * 0.011;
+      body.rotation.x = T.MathUtils.clamp(
+        pitch + (a.y - start.y) * 0.006,
+        -0.55,
+        0.55,
+      );
+      render();
+    };
+    const release = (e: PointerEvent) => {
+      if (!pointers.delete(e.pointerId)) return;
+      if (
+        e.type === "pointerup" &&
+        !moved &&
+        Math.hypot(e.clientX - start.x, e.clientY - start.y) <= 5
+      ) {
+        const { id } = hit(e);
+        if (id) callback.current(id);
+      }
+      beginGesture();
     };
     const keydown = (e: KeyboardEvent) => {
       if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
@@ -389,10 +528,18 @@ export default function Model({
     };
     canvas.onpointerdown = down;
     canvas.onpointermove = move;
-    canvas.onpointerup = up;
+    canvas.onpointerup =
+      canvas.onpointercancel =
+      canvas.onlostpointercapture =
+        release;
+    canvas.onpointerleave = clearTip;
     canvas.onkeydown = keydown;
     return () => {
       observer.disconnect();
+      canvas.onpointerleave =
+        canvas.onpointercancel =
+        canvas.onlostpointercapture =
+          null;
       canvas.onpointerdown =
         canvas.onpointermove =
         canvas.onpointerup =
@@ -406,20 +553,23 @@ export default function Model({
       });
       renderer.dispose();
     };
-  }, []);
+  }, [setZoom]);
   useEffect(() => {
     callback.current = select;
-    update.current(organ, zoom, reset);
-  }, [organ, zoom, reset, select]);
+    update.current(organ, zoom, reset, solo);
+  }, [organ, zoom, reset, select, solo]);
   return failed ? (
     <p className="fallback">
       3D needs WebGL. Switch to Atlas to explore organs on this device.
     </p>
   ) : (
-    <canvas
-      tabIndex={0}
-      aria-label="3D anatomy. Drag or press the left and right arrows to rotate."
-      ref={host}
-    />
+    <>
+      <span hidden className="part-tip" ref={tip} />
+      <canvas
+        tabIndex={0}
+        aria-label="3D anatomy. Drag or press the left and right arrows to rotate."
+        ref={host}
+      />
+    </>
   );
 }

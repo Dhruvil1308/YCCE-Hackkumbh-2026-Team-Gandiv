@@ -119,3 +119,48 @@ test("phone layout, sample and guide", async ({ page }) => {
   await page.getByLabel("Workspace guide").click();
   await expect(page.getByRole("dialog")).toContainText("Explore the atlas");
 });
+test("3D hover, isolation, pinch zoom and reset", async ({ page }) => {
+  await page.getByRole("button", { name: "3D", exact: true }).click();
+  const canvas = page.locator("canvas");
+  await expect(canvas).toBeVisible();
+  const b = (await canvas.boundingBox())!;
+  const pt = { x: b.width * 0.5 - b.height * 0.072, y: b.height * 0.49 };
+  await canvas.hover({ position: pt });
+  await expect(page.locator(".part-tip")).toHaveText("Lungs");
+  await page.getByRole("button", { name: "Isolate organ" }).click();
+  await page.getByLabel("Organ", { exact: true }).selectOption("brain");
+  await canvas.hover({
+    position: { x: b.width * 0.5 - b.height * 0.06, y: b.height * 0.5 },
+  });
+  await expect(page.locator(".part-tip")).toHaveText("Brain");
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setTouchEmulationEnabled", {
+    enabled: true,
+    maxTouchPoints: 2,
+  });
+  const fingers = (d: number) =>
+    [-1, 1].map((s, id) => ({
+      x: b.x + b.width / 2 + s * d,
+      y: b.y + b.height / 2,
+      id,
+    }));
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: fingers(30),
+  });
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchMove",
+    touchPoints: fingers(80),
+  });
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+  await expect(page.getByLabel("Zoom level")).toHaveText("200%");
+  await expect(page.getByLabel("Organ", { exact: true })).toHaveValue("brain");
+  await page.getByLabel("Reset view").click();
+  await expect(page.getByLabel("Zoom level")).toHaveText("100%");
+  await expect(
+    page.getByRole("button", { name: "Isolate organ" }),
+  ).toHaveAttribute("aria-pressed", "false");
+});
