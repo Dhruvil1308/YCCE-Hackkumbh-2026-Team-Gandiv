@@ -1,0 +1,62 @@
+{
+ "source": {
+  "csv": {
+   "name": "flu (1).csv",
+   "bytes": 1732376,
+   "sha256": "91e9e22b2f2c86f18fe2f9b304bfcd78b4ef1f86f5008b7f12d66b45e368f263"
+  },
+  "fasta": {
+   "name": "FASTA.fa",
+   "bytes": 8442493,
+   "sha256": "87c6fa4bb27cd2216ef58c217782e8eee902c9306b1c52d3706e5a3bb1d81ec1"
+  },
+  "description": "NCBI Influenza Virus Database, Influenza A H3N2, human host, HA protein, full length, collected 2015-2018"
+ },
+ "split": {
+  "kind": "chronological",
+  "train_fraction_requested": 0.7,
+  "boundary_date": "2017-10-25",
+  "rationale": "A random split would place post-boundary strains in training, which the track lists as a disqualifier. Sorting by collection date keeps the 70/30 ratio and keeps the holdout in the future.",
+  "accession_overlap": 0,
+  "excluded_year_only_dates": 340,
+  "excluded_year_only_by_year": {
+   "2015": 28,
+   "2016": 10,
+   "2017": 123,
+   "2018": 179
+  },
+  "excluded_reason": "A year-only date sorts as 1 January, which would place a late-2017 strain in training."
+ },
+ "train": {
+  "rows": 9287,
+  "sequences": 9287,
+  "first_date": "2015-01-01",
+  "last_date": "2017-10-24",
+  "csv": {
+   "path": "dataset\\train\\train.csv",
+   "bytes": 1196027,
+   "sha256": "66bc39b7a3bd70ad48bed6a637007eed53e48ef4cdcc8ebfd2ea7f2d56ab3001"
+  },
+  "fasta": {
+   "path": "dataset\\train\\train.fa",
+   "bytes": 5758055,
+   "sha256": "5c49853e59ac8b7891f1777970b4fdd90c4c4a5096ad1a348e5468e706aff8df"
+  }
+ },
+ "test": {
+  "rows": 3996,
+  "sequences": 3996,
+  "first_date": "2017-10-25",
+  "last_date": "2018-12-31",
+  "csv": {
+   "path": "dataset\\test\\test.csv",
+   "bytes": 495662,
+   "sha256": "612ea4269153d94c6c9f229c5cd66da56ff115955c73e0a54cae89a227c4fb7b"
+  },
+  "fasta": {
+   "path": "dataset\\test\\test.fa",
+   "bytes": 2474078,
+   "sha256": "d9fed563cb5f7b9e538478a27c834564c1a16a52178e666a717577f19ca827f0"
+  }
+ }
+}

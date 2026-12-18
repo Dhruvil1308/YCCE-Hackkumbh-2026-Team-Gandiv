@@ -16,3 +16,33 @@ Team Gandiv retained the header and rows with Country_code IN and Date_reported 
 Reporting practices changed over time. The counts describe historical reporting only. They are separate from FASTA checks, model training, evaluation and illustrative charts.
 
 The original global download had SHA-256 `69f1231d73201825a5759a170b4fe019f09659c75e9777c5bae558ee3cb8ff46`. The 10,652-byte India extract has SHA-256 `24c50ee66894cafb39732566f241f2f6eb629845686a17cef571c85a9191efff`.
+
+---
+
+# Influenza A (H3N2) hemagglutinin, NCBI
+
+The files used to train and test the MED-02 escape model. The WHO India data above is a separate, display-only archive and is never used for training or scoring.
+
+Source: [NCBI Influenza Virus Resource](https://www.ncbi.nlm.nih.gov/genomes/FLU/Database/nph-select.cgi), accessed 18 December 2026. NCBI places no restrictions on the use of GenBank data, though individual submitters may assert rights. Cite NCBI and the GenBank accessions in the CSV.
+
+Query settings on the NCBI form: sequence type **Protein**, type **A**, host **Human**, protein **HA**, subtype **H3N2**, collection date **2015 to 2018**, **full-length only**, identical sequences **not** collapsed.
+
+| File | Bytes | SHA-256 |
+|---|---|---|
+| `flu (1).csv` (metadata, 13,623 rows) | 1,732,376 | `91e9e22b2f2c86f18fe2f9b304bfcd78b4ef1f86f5008b7f12d66b45e368f263` |
+| `FASTA.fa` (13,623 sequences, same accessions) | 8,442,493 | `87c6fa4bb27cd2216ef58c217782e8eee902c9306b1c52d3706e5a3bb1d81ec1` |
+
+## Train and test folders
+
+`py pipeline/flu_split.py` writes these from the two files above and `SPLIT.json` records the exact counts and checksums.
+
+| Folder | Strains | Collected | Files |
+|---|---|---|---|
+| [`train/`](train) | 9,287 | 2015-01-01 to 2017-10-24 | `train.csv`, `train.fa` |
+| [`test/`](test) | 3,996 | 2017-10-25 to 2018-12-31 | `test.csv`, `test.fa` |
+
+The split is **chronological**, about 70% train and 30% test, with the boundary at **2017-10-25**. It is not random, because the track disqualifies training on strains from after the cutoff and a random split would put 2018 strains in training.
+
+340 strains whose collection date is a year with no month or day are excluded from both folders. A year-only date sorts as 1 January, which would place a strain collected in late 2017 into training. `tests/flu-split.test.mjs` re-checks all of this from the files on disk: no shared accession, every training strain before the boundary, every test strain on or after it, no year-only dates.
+
+Results from training and testing are in [`../docs/flu-statistics.md`](../docs/flu-statistics.md).

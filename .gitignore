@@ -26,3 +26,10 @@ cache/raw/
 cache/spike/_*_partial.npz
 __pycache__/
 *.pyc
+
+# The influenza FASTA datasets are public NCBI data and the training and test
+# folders must reach the repository. Uploaded user FASTA stays ignored everywhere else.
+!dataset/*.fa
+!dataset/train/*.fa
+!dataset/test/*.fa
+cache/flu/_*_partial.npz
