@@ -67,6 +67,14 @@
    ],
    "fitted": false
   },
+  "threat_threshold": {
+   "value": 3.1862362422590578,
+   "calibrated_on": "pre-cutoff spread labels",
+   "youden_j_pre_cutoff": 0.5324082089421164,
+   "flags_fraction_of_all_substitutions": 0.074378798528135,
+   "holdout_sensitivity": 0.34210526315789475,
+   "holdout_flagged": 1799
+  },
   "ablation_esm_llr_only": {
    "auroc": 0.6314754234129778,
    "recall_at_50": 0.0,

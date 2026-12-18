@@ -85,8 +85,11 @@ export function affinityFoldChange(mutations: Scored[]): {
       unmeasured++;
     }
   }
-  // Clamp so one pathological upload cannot drive the ODE to infinity.
-  const clamped = Math.max(-4, Math.min(4, logSum));
+  // Clamp to a hundredfold change either way. Beyond that the first-order
+  // assumption that independent mutations add in log space stops holding,
+  // and a single catastrophic substitution would otherwise drive the whole
+  // ODE to zero on its own.
+  const clamped = Math.max(-2, Math.min(2, logSum));
   return { fold: Math.pow(10, clamped), logSum, measured, unmeasured };
 }
 

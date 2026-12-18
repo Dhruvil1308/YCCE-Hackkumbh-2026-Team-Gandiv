@@ -58,6 +58,10 @@ export type Scored = {
   percentile: number;
   threat: boolean;
   viability: number;
+  /** False when the substitution destroys the virus's ability to function. */
+  viable: boolean;
+  /** Why viability failed, for the UI. Empty when viable. */
+  viabilityNote: string;
   features: { [k: string]: number };
   /** Short reason the call went the way it did, for the UI. */
   why: string[];
@@ -196,6 +200,28 @@ export function scoreSubstitution(
   const featureMap: { [k: string]: number } = {};
   features.forEach((name, j) => (featureMap[name] = f[j]));
 
+  // Viability gate. Escape propensity alone is not threat: a substitution that
+  // abolishes receptor binding or unfolds the protein cannot spread, however
+  // invisible to antibodies it becomes. The track asks for escape risk "with
+  // viability scoring", and this is that second factor.
+  //
+  // Both bounds are stated as round mechanistic limits rather than tuned:
+  // two log10 units is a hundredfold loss of ACE2 affinity, below which the
+  // variant cannot compete with circulating virus; and a language-model ratio
+  // of -10 marks a substitution the protein family never tolerates.
+  const bindValue = f[8];
+  const hasDms = f[10] > 0;
+  let viable = true;
+  let viabilityNote = "";
+  if (hasDms && bindValue < -2) {
+    viable = false;
+    viabilityNote =
+      `ACE2 binding falls ${Math.round(Math.pow(10, -bindValue)).toLocaleString("en-US")}-fold`;
+  } else if (f[0] < -10) {
+    viable = false;
+    viabilityNote = "substitution is not tolerated at this position";
+  }
+
   return {
     site,
     from,
@@ -204,8 +230,10 @@ export function scoreSubstitution(
     kind: "substitution",
     score,
     percentile: percentileOf(score_quantiles, score),
-    threat: score >= threat_threshold,
+    threat: score >= threat_threshold && viable,
     viability,
+    viable,
+    viabilityNote,
     features: featureMap,
     why,
   };
