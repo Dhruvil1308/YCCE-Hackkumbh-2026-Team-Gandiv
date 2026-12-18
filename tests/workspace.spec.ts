@@ -567,3 +567,100 @@ test("demo check uses the dataset period, validates filtered rows and isolates r
   await dialog.getByLabel("Close").click();
   await expect(page.getByLabel("Reporting year")).toHaveValue("2021");
 });
+
+test("PDF and JSON preserve one verification run without private workspace input", async ({
+  page,
+}) => {
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Upload FASTA").click();
+  await page.locator("input[type=file]").setInputFiles({
+    name: "private-file.fasta",
+    mimeType: "text/plain",
+    buffer: Buffer.from(">private-header\nXXYYYZZ"),
+  });
+  await button("Check format").click();
+  await button("Done").click();
+  await button("Demo check").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Report period").selectOption("2021");
+  await expect(dialog).toContainText("52 of 209", { timeout: 15000 });
+  const timestamp = await dialog.locator("time").getAttribute("datetime");
+  const event = page.waitForEvent("download");
+  await button("Download JSON").click();
+  const json = await readFile(await (await event).path(), "utf8");
+  const report = JSON.parse(json);
+  const csv = await readFile("dataset/india-weekly.csv");
+  const { createHash } = await import("node:crypto");
+  expect(report.build.csvSha256).toEqual(
+    createHash("sha256").update(csv).digest("hex"),
+  );
+  expect(report.build.csvBytes).toEqual(csv.byteLength);
+  if (process.env.EXPECTED_BUILD_COMMIT) {
+    expect(report.build.commit).toBe(process.env.EXPECTED_BUILD_COMMIT);
+    expect(report.build.tree).toBe("clean");
+  }
+  expect(report.inputs.period).toBe("2021");
+  expect(report.completedAt).toBe(timestamp);
+  expect(report.results.status).toBe("passed");
+  expect(report.results.checks).toHaveLength(5);
+  expect(report.results.verifiedDataset).toMatchObject({
+    weeks: 52,
+    cases: 24598952,
+    deaths: 332060,
+  });
+  expect(report.reproduce.command).toBe(
+    process.env.LOCAL_ONLY ? "node start.mjs --open" : "npm ci && npm run demo",
+  );
+  const file = page.waitForEvent("download");
+  await button("Download PDF").click();
+  const pdf = await readFile(await (await file).path(), "latin1");
+  expect(pdf.startsWith("%PDF-")).toBeTruthy();
+  expect(pdf.match(/\/Type \/Page\b/g)).toHaveLength(1);
+  for (const s of [
+    report.build.csvSha256,
+    report.build.commit || "Unavailable",
+    "24,598,952",
+    "332,060",
+    "52 of 209",
+    report.reproduce.command,
+    report.completedAt.replace("T", " ").replace("Z", " UTC"),
+    report.elapsedMs + " ms elapsed",
+    report.scope,
+  ])
+    expect(pdf).toContain(s);
+  expect(pdf + json).not.toMatch(
+    /private-file|private-header|XXYYYZZ|fastaFormatCheck/,
+  );
+  await button("Close").click();
+  await expect(button("FASTA checked")).toBeVisible();
+});
+
+test("a failed source check exports a review report without stale totals", async ({
+  page,
+}) => {
+  await page.getByLabel("Demo check").click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("45,013,172", { timeout: 15000 });
+  await page.route("**/india-weekly.csv", async (route) => {
+    const original = await readFile("dataset/india-weekly.csv", "utf8");
+    await route.fulfill({ body: original.replace("SEARO", "XXXXX") });
+  });
+  await dialog.getByText("Run again").click();
+  await expect(dialog).toContainText("Totals withheld", { timeout: 15000 });
+  const event = page.waitForEvent("download");
+  await dialog.getByText("Download JSON").click();
+  const report = JSON.parse(await readFile(await (await event).path(), "utf8"));
+  expect(report.results.status).toBe("review");
+  expect(report.results.verifiedDataset).toBeNull();
+  expect(report.results.passed).toBe(4);
+  expect(report.reproduce.command).toBe(
+    process.env.LOCAL_ONLY ? "node start.mjs --open" : "npm ci && npm run demo",
+  );
+  const file = page.waitForEvent("download");
+  await dialog.getByText("Download PDF").click();
+  const pdf = await readFile(await (await file).path(), "latin1");
+  expect(pdf).toContain("Totals withheld");
+  expect(pdf).toContain("Review needed");
+  expect(pdf).not.toContain("45,013,172");
+});

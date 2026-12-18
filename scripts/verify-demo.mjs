@@ -96,12 +96,16 @@ try {
   node(["scripts/package-demo.mjs"]);
   const zip = join(checkout, "release", archive);
   const digest = sha256(zip);
-  node(["scripts/check-demo.mjs"], false, { DEMO_RESULTS: results });
+  node(["scripts/check-demo.mjs"], false, {
+    DEMO_RESULTS: results,
+    EXPECTED_BUILD_COMMIT: commit,
+  });
   const browserTests = browserCount(JSON.parse(readFileSync(results, "utf8")));
   if (sha256(zip) !== digest)
     throw Error("The tested archive changed during verification.");
   const benchmark = await measureFormatCheck();
   const evidence = join(checkout, "lib/evidence.ts");
+  const weekly = join(checkout, "dataset/india-weekly.csv");
   const report = {
     project: "PathoShield AI",
     track: "MED-02",
@@ -121,6 +125,8 @@ try {
       lockSha256: sha256(join(checkout, "package-lock.json")),
       evidenceSha256: sha256(evidence),
       evidenceBytes: readFileSync(evidence).length,
+      weeklyCsvSha256: sha256(weekly),
+      weeklyCsvBytes: readFileSync(weekly).length,
     },
     softwareChecks: {
       typescript: true,
@@ -171,6 +177,12 @@ try {
       " ms median for five fresh CLI processes with file I/O. The median for 101 in-memory checks was " +
       (benchmark.warmInMemory.medianMs * 1000).toFixed(2) +
       " microseconds. These times apply only to the two-record example.",
+    "",
+    "WHO CSV (`dataset/india-weekly.csv`, " +
+      report.files.weeklyCsvBytes +
+      " bytes) SHA-256 — `" +
+      report.files.weeklyCsvSha256 +
+      "`.",
     "",
     "Verified ZIP SHA-256 — `" + digest + "`.",
     "",

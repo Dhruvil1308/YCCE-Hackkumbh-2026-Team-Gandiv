@@ -51,6 +51,21 @@ Open **Demo check** in the top bar (the monitor icon on small screens). It runs 
 
 Expand the revision to see the full build commit, source file size, SHA-256 and build-time Node version. A modified checkout can include work outside that commit. A build made without Git displays an unavailable revision. Neither state establishes a submission freeze. Elapsed times are browser measurements rounded to milliseconds. Concurrent check times overlap.
 
+### Download verification results
+
+Once the five checks finish, choose **Download PDF** for a one-page summary or **Download JSON** for structured results. You can save both formats before running again. They share a UTC timestamp, selected period and measurements. If a check fails, the report identifies it and suggests a recovery step.
+
+| Field | How to read it |
+|---|---|
+| Report period | Choose 2020, 2021, 2022, 2023 or all years. Both weekly measures are included. |
+| Source | Local WHO India CSV, file size, build SHA-256, source and license links |
+| Verified dataset | Driver, date range, weeks, total reported cases and deaths. A failed data check gives `null` in JSON. |
+| Build | Application and Node build versions, Next.js or portable target, commit and working tree state |
+| Local checks | Five pass or review results with observations, elapsed times in milliseconds and the run completion time in UTC |
+| Repeat the check | Run command for that build and the period to select |
+
+The verification report uses the bundled sample and public records only. It excludes your file, counts from your upload, workspace settings and session reports. It is separate from **Export report** in the workspace and from the competition evaluation in [EVAL_REPORT.md](EVAL_REPORT.md). Passing local checks gives no predictive score.
+
 ## Try the workspace
 
 Open **Evidence library → Dataset** for [209 weekly WHO reports from India](dataset/README.md). Filter by reporting year, switch between cases and deaths, inspect the table or download the complete local CSV.
@@ -69,7 +84,7 @@ Run `npm run verify:demo` from the Git checkout with Node.js 24, npm and Chrome 
 
 The command checks out local HEAD in a temporary directory, installs the lockfile dependencies, checks TypeScript, runs unit tests, packages the app and tests the extracted ZIP with external browser traffic blocked. Installation needs a populated npm cache or connectivity. Uncommitted files are excluded. No judge input is read.
 
-Each successful run creates a new directory under `release/verification/` with the tested ZIP, its SHA-256 checksum, the evaluation report, a Markdown summary and JSON measurements. Run `sha256sum -c SHA256SUMS` inside the result directory on Linux to check that the ZIP matches the one tested. Generated build identifiers, timestamps and runtime measurements can change between runs. This command never tags a commit or pushes to GitHub.
+Each successful run creates a new directory under `release/verification/` with the tested ZIP, checksums for the ZIP and WHO CSV, the evaluation report, a Markdown summary and JSON measurements. The portable browser test compares the downloaded report’s commit with the tested checkout. Run `sha256sum -c SHA256SUMS` inside the result directory on Linux to check that the ZIP matches the one tested. Generated build identifiers, timestamps and runtime measurements can change between runs. This command never tags a commit or pushes to GitHub.
 
 These checks establish software behavior only. A passing run does not establish eligibility for MED-02.
 

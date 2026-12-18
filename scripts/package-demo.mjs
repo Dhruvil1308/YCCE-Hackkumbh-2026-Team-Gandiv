@@ -49,7 +49,14 @@ try {
   execFileSync(
     process.execPath,
     ["node_modules/next/dist/bin/next", "build", root],
-    { stdio: "inherit", env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1" } },
+    {
+      stdio: "inherit",
+      env: {
+        ...process.env,
+        NEXT_TELEMETRY_DISABLED: "1",
+        PATHOSHIELD_PORTABLE: "1",
+      },
+    },
   );
   const out = join(root, "out");
   const files = {},
@@ -95,6 +102,7 @@ The launcher tries port 3001 first and selects a free port if needed.
 Use node start.mjs 3200 for a fixed port. Press Ctrl+C to stop the server.
 Run node start.mjs --check to verify the site files without launching the server.
 Keep pathoshield.db and weekly.ts next to start.mjs. The local database is read-only.
+Open Demo check, choose a report period and download the PDF or JSON verification report.
 No npm install or internet required. External citations need a connection.
 Educational prototype only. Signals are fictional. FASTA checks cover file structure only.
 `);

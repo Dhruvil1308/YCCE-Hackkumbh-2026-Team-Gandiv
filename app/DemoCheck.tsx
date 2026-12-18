@@ -6,6 +6,8 @@ import {
   Dna,
   Database,
   FileText,
+  FileJson,
+  Download,
   Images,
   LoaderCircle,
   RefreshCw,
@@ -20,7 +22,11 @@ import {
   type VerificationRun,
   type VerifiedDataset,
 } from "../lib/reproducibility";
-import { createPdf } from "../lib/report";
+import { createPdf, downloadJson } from "../lib/report";
+import {
+  verificationPdf,
+  verificationReport,
+} from "../lib/verification-report";
 import { sample, inspectFasta, defaults } from "../lib/workspace";
 
 const build: BuildInfo = JSON.parse(process.env.PATHOSHIELD_BUILD!);
@@ -51,7 +57,7 @@ const checks = [
     name: "SQLite database",
     icon: Database,
     pass: "All weekly dates and counts match the WHO CSV.",
-    fail: "Database check failed. Run npm run db:setup or re-extract the ZIP.",
+    fail: "Database check failed. Try npm run db:setup or re-extract the ZIP.",
     run: verifyDatabase,
   },
   {
@@ -169,11 +175,13 @@ function SourcePanel({
   year,
   choose,
   done,
+  busy,
 }: {
   data: VerifiedDataset | null;
   year: string;
   choose: (year: string) => void;
   done: boolean;
+  busy: boolean;
 }) {
   return (
     <aside className="run-source" aria-label="Reproducibility">
@@ -183,7 +191,11 @@ function SourcePanel({
       </h3>
       <label className="row">
         Report period
-        <select value={year} onChange={(e) => choose(e.target.value)}>
+        <select
+          disabled={busy}
+          value={year}
+          onChange={(e) => choose(e.target.value)}
+        >
           <option value="">All years</option>
           {reportingYears.map((y) => (
             <option key={y}>{y}</option>
@@ -191,7 +203,7 @@ function SourcePanel({
         </select>
       </label>
       <div className="run-summary">
-        <strong>WHO · India</strong>
+        <strong>WHO · COVID-19 · India</strong>
         {data ? (
           <>
             <small>
@@ -244,6 +256,30 @@ export default function DemoCheck({ initialYear }: { initialYear: string }) {
   const [run, setRun] = useState<VerificationRun | null>(null);
   const [iteration, recheck] = useState(0);
 
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+
+  async function download(format: "pdf" | "json") {
+    if (!run || busy) return;
+    setBusy(true);
+    setError(false);
+    try {
+      const report = verificationReport(run);
+      const timestamp = run.completedAt.replace(/[:.]/g, "-");
+      const name =
+        "PathoShield-verification-" + (run.year || "all") + "-" + timestamp;
+      if (format === "json") downloadJson(report, name + ".json");
+      else {
+        const pdf = await verificationPdf(report);
+        await pdf.save(name + ".pdf", { returnPromise: true });
+      }
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   useEffect(() => {
     let cancelled = false;
     const start = performance.now();
@@ -266,6 +302,7 @@ export default function DemoCheck({ initialYear }: { initialYear: string }) {
   }, [iteration, year]);
 
   function restart(next: string) {
+    setError(false);
     setRun(null);
     setYear(next);
     recheck((v) => v + 1);
@@ -336,6 +373,7 @@ export default function DemoCheck({ initialYear }: { initialYear: string }) {
           choose={restart}
           data={run?.dataset ?? null}
           done={!!run}
+          busy={busy}
         />
       </div>
       <div className="notice">
@@ -343,10 +381,37 @@ export default function DemoCheck({ initialYear }: { initialYear: string }) {
         Only public records and a synthetic sample are checked. Your uploads
         stay private. These results measure software readiness only.
       </div>
-      <div className="run-actions">
-        <button disabled={!run} className="btn" onClick={() => restart(year)}>
+      {error && (
+        <p role="alert">
+          Could not save the report. Retry or choose the other format.
+        </p>
+      )}
+      <div
+        className="run-actions"
+        role="group"
+        aria-label="Verification report"
+      >
+        <button
+          disabled={!run || busy}
+          className="btn"
+          onClick={() => restart(year)}
+        >
           <RefreshCw />
           Run again
+        </button>
+        <button
+          className="btn"
+          disabled={!run || busy}
+          onClick={() => download("json")}
+        >
+          <FileJson /> Download JSON
+        </button>
+        <button
+          className="btn primary"
+          disabled={!run || busy}
+          onClick={() => download("pdf")}
+        >
+          <Download /> {busy ? "Preparing…" : "Download PDF"}
         </button>
       </div>
     </div>

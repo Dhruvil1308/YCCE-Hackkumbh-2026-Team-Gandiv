@@ -132,3 +132,31 @@ dialog.large:has(.verification) {
     padding-block: 9px;
   }
 }
+.run-actions > :first-child {
+  margin-right: auto;
+}
+@media (max-width: 570px) {
+  .run-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .run-actions > :first-child {
+    margin: 0;
+    grid-column: 1 / -1;
+  }
+  .run-actions .btn {
+    font-size: 13px;
+    gap: 5px;
+  }
+}
+@media (max-width: 395px) {
+  .run-actions .btn:not(:first-child) svg {
+    display: none;
+  }
+}
+@media (max-width: 340px) {
+  .run-actions {
+    grid-template-columns: 1fr;
+  }
+}

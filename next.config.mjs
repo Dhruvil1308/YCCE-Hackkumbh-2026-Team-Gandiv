@@ -33,6 +33,7 @@ export default {
     PATHOSHIELD_BUILD: JSON.stringify({
       ...revision(),
       version: pkg.version,
+      target: process.env.PATHOSHIELD_PORTABLE === "1" ? "portable" : "next",
       buildNode: process.version,
       csvBytes: csv.length,
       csvSha256: createHash("sha256").update(csv).digest("hex"),

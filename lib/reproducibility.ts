@@ -3,6 +3,7 @@ import { reportingYears, type WeeklyData } from "./weekly.ts";
 
 export type BuildInfo = {
   version: string;
+  target: "next" | "portable";
   buildNode: string;
   commit: string | null;
   tree: "clean" | "modified" | "unavailable";
