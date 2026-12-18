@@ -164,3 +164,26 @@ test("3D hover, isolation, pinch zoom and reset", async ({ page }) => {
     page.getByRole("button", { name: "Isolate organ" }),
   ).toHaveAttribute("aria-pressed", "false");
 });
+test("comparison can be cancelled, exported or applied", async ({ page }) => {
+  const compare = page.getByRole("button", { name: "Compare timelines" });
+  const dialog = page.getByRole("dialog");
+  await compare.click();
+  await dialog.getByLabel("Comparison day").press("Home");
+  await page.keyboard.press("Escape");
+  await expect(page.getByLabel("Simulation day")).toHaveValue("7");
+  await compare.click();
+  await dialog.getByLabel("Comparison day").press("End");
+  await dialog.getByLabel(/Response delay/).press("End");
+  const downloaded = page.waitForEvent("download");
+  await dialog.getByText("CSV").click();
+  const csv = await readFile(await (await downloaded).path(), "utf8");
+  expect(csv.split("\r\n")[1]).toContain(",7,9,");
+  await page.setViewportSize({ width: 360, height: 768 });
+  expect(await dialog.evaluate((d) => d.scrollWidth)).toBe(
+    await dialog.evaluate((d) => d.clientWidth),
+  );
+  await dialog.getByText("Use adjusted").click();
+  await expect(page.getByLabel("Simulation day")).toHaveValue("28");
+  await page.getByLabel("Simulation settings").click();
+  await expect(dialog.getByLabel(/Response delay/)).toHaveValue("9");
+});

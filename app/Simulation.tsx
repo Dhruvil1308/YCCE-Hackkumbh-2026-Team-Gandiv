@@ -6,9 +6,17 @@ import {
   RotateCcw,
   ChevronDown,
   Info,
+  GitCompareArrows,
+  Download,
 } from "lucide-react";
 import { useState, useEffect, useId, type CSSProperties } from "react";
-import { curves, defaults, days, type Settings } from "../lib/workspace";
+import {
+  comparisonCsv,
+  curves,
+  defaults,
+  days,
+  type Settings,
+} from "../lib/workspace";
 import { Dialog } from "./common";
 
 const sx = (n: number) => (n * 1000) / days;
@@ -18,18 +26,23 @@ function Plot({
   day,
   settings,
   choose,
+  original,
 }: {
   day: number;
   settings: Settings;
+  original?: Settings;
   choose: (n: number) => void;
 }) {
   const id = useId();
   const [hover, setHover] = useState<number | null>(null);
   const cursor = hover ?? day;
   const value = curves(cursor, settings);
-  const series = Array.from({ length: days * 6 + 1 }, (_, i) =>
-    curves(i / 6, settings),
-  );
+  function path(config: Settings, k: number) {
+    return Array.from({ length: days * 6 + 1 }, (_, i) => {
+      const v = curves(i / 6, config)[k];
+      return (i ? "L" : "M") + sx(i / 6).toFixed(3) + " " + sy(v).toFixed(3);
+    }).join(" ");
+  }
   return (
     <div className="plot">
       {[0, 25, 50, 75, 100].map((percent) => (
@@ -44,15 +57,7 @@ function Plot({
       <div className="cursor" style={{ left: (cursor / days) * 100 + "%" }} />
       <svg viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden>
         {colors.map((color, k) => {
-          const d = series
-            .map(
-              (v, i) =>
-                (i ? "L" : "M") +
-                sx(i / 6).toFixed(3) +
-                " " +
-                sy(v[k]).toFixed(3),
-            )
-            .join(" ");
+          const d = path(settings, k);
           return (
             <g key={color}>
               <defs>
@@ -61,6 +66,17 @@ function Plot({
                   <stop offset="1" stopColor={color} stopOpacity=".012" />
                 </linearGradient>
               </defs>
+              {original && (
+                <path
+                  d={path(original, k)}
+                  fill="none"
+                  stroke={color}
+                  strokeOpacity=".66"
+                  strokeWidth={2}
+                  vectorEffect="non-scaling-stroke"
+                  strokeDasharray="5 5"
+                />
+              )}
               <path d={d + " L1000 200 H0Z"} fill={"url(#" + id + k + ")"} />
               <path
                 d={d}
@@ -93,6 +109,7 @@ function Plot({
       <input
         className="hoverplot"
         aria-label="Inspect day"
+        aria-valuetext={dayDescription(day, settings)}
         type="range"
         value={day}
         min={0}
@@ -143,7 +160,153 @@ type Props = {
   settings: Settings;
   update: (v: Settings) => void;
 };
+function dayDescription(day: number, settings: Settings) {
+  const [signal, response] = curves(day, settings);
+  return `Day ${day}, infection signal ${Math.round(signal * 100)}%, immune response ${Math.round(response * 100)}%`;
+}
+function Timing({ settings, update }: Pick<Props, "settings" | "update">) {
+  return (
+    <>
+      {" "}
+      {(["peak", "delay"] as const).map((k, i) => (
+        <label className="setting" key={k}>
+          <span className="row">
+            {i ? "Response delay" : "Infection signal peak"}{" "}
+            <strong>{settings[k]} days</strong>
+          </span>
+          <input
+            type="range"
+            min={i ? 0 : 3}
+            max={i ? 9 : 12}
+            value={settings[k]}
+            onChange={(e) => update({ ...settings, [k]: +e.target.value })}
+          />
+        </label>
+      ))}
+    </>
+  );
+}
+
+function Comparison({
+  day,
+  settings,
+  apply,
+  close,
+}: {
+  day: number;
+  settings: Settings;
+  apply: (settings: Settings, day: number) => void;
+  close: () => void;
+}) {
+  const [draft, adjust] = useState({
+    ...settings,
+    delay: settings.delay <= 7 ? settings.delay + 2 : settings.delay - 2,
+  });
+  const [cursor, inspect] = useState(day);
+  const original = curves(cursor, settings),
+    edited = curves(cursor, draft);
+  function download() {
+    const file = new Blob([comparisonCsv(settings, draft)], {
+      type: "text/csv;charset=utf-8",
+    });
+    const anchor = document.createElement("a");
+    const url = URL.createObjectURL(file);
+    anchor.href = url;
+    anchor.download = "PathoShield-illustrative-comparison.csv";
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  return (
+    <Dialog title="Compare timelines" close={close} large>
+      <p>
+        Change the timing of two illustrative signals. The dashed lines keep
+        your original settings. All values use a fictional scale.
+      </p>
+      <div className="line-guide">
+        <span>
+          Original · peak day {settings.peak}, delay {settings.delay}d
+        </span>
+        <span>Adjusted</span>
+      </div>
+      <div className="comparison-chart">
+        <Plot
+          settings={draft}
+          original={settings}
+          day={cursor}
+          choose={inspect}
+        />
+      </div>
+      <div className="comparison-controls">
+        <Timing settings={draft} update={adjust} />
+      </div>
+      <div className="comparison-results">
+        <label>
+          Day {cursor}
+          <input
+            type="range"
+            aria-label="Comparison day"
+            min={0}
+            max={days}
+            value={cursor}
+            onChange={(e) => inspect(+e.target.value)}
+          />
+        </label>
+        <table>
+          <thead>
+            <tr>
+              <th>Signal</th>
+              <th>Original</th>
+              <th>Adjusted</th>
+              <th>Change</th>
+            </tr>
+          </thead>
+          <tbody>
+            {["Infection", "Response"].map((label, i) => {
+              const before = Math.round(original[i] * 1000),
+                after = Math.round(edited[i] * 1000);
+              return (
+                <tr key={label}>
+                  <th>
+                    <span className="key" style={{ background: colors[i] }} />
+                    {label}
+                  </th>
+                  <td>{(before / 10).toFixed(1)}%</td>
+                  <td>{(after / 10).toFixed(1)}%</td>
+                  <td>
+                    {after > before ? "+" : ""}
+                    {((after - before) / 10).toFixed(1)} pp
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        <small>Change is measured in percentage points (pp).</small>
+      </div>
+      <div className="row compare-actions">
+        <button
+          className="link"
+          onClick={() => {
+            adjust(settings);
+            inspect(day);
+          }}
+        >
+          <RotateCcw /> Reset
+        </button>
+        <div className="group">
+          <button className="btn" onClick={download}>
+            <Download /> CSV
+          </button>
+          <button className="btn primary" onClick={() => apply(draft, cursor)}>
+            Use adjusted
+          </button>
+        </div>
+      </div>
+    </Dialog>
+  );
+}
 export default function Simulation({ day, change, settings, update }: Props) {
+  const [compare, setCompare] = useState(false);
   const [show, setShow] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [playing, play] = useState(false);
@@ -199,6 +362,18 @@ export default function Simulation({ day, change, settings, update }: Props) {
           <i className="key" />
           Immune response
         </span>
+        <button
+          title="Compare timelines"
+          aria-label="Compare timelines"
+          className="link compare"
+          onClick={() => {
+            play(false);
+            setCompare(true);
+          }}
+        >
+          <GitCompareArrows />
+          <span>Compare</span>
+        </button>
       </div>
       <Plot day={day} settings={settings} choose={choose} />
       <div className="playback">
@@ -222,6 +397,7 @@ export default function Simulation({ day, change, settings, update }: Props) {
         <input
           type="range"
           aria-label="Simulation day"
+          aria-valuetext={dayDescription(day, settings)}
           min={0}
           max={days}
           value={day}
@@ -243,6 +419,18 @@ export default function Simulation({ day, change, settings, update }: Props) {
           <ChevronDown />
         </label>
       </div>
+      {compare && (
+        <Comparison
+          settings={settings}
+          day={day}
+          close={() => setCompare(false)}
+          apply={(draft, cursor) => {
+            update(draft);
+            choose(cursor);
+            setCompare(false);
+          }}
+        />
+      )}
       {show && (
         <Dialog title="Response simulation" close={() => setShow(false)}>
           <div className="notice">
@@ -256,21 +444,7 @@ export default function Simulation({ day, change, settings, update }: Props) {
           <div className="preview">
             <Plot day={day} settings={settings} choose={choose} />
           </div>
-          {(["peak", "delay"] as const).map((k, i) => (
-            <label className="setting" key={k}>
-              <span className="row">
-                {i ? "Response delay" : "Infection signal peak"}{" "}
-                <strong>{settings[k]} days</strong>
-              </span>
-              <input
-                type="range"
-                min={i ? 0 : 3}
-                max={i ? 9 : 12}
-                value={settings[k]}
-                onChange={(e) => update({ ...settings, [k]: +e.target.value })}
-              />
-            </label>
-          ))}
+          <Timing settings={settings} update={update} />
           <div className="row">
             <button
               className="btn"

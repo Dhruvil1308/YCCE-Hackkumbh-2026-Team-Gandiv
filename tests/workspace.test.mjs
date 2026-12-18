@@ -52,3 +52,12 @@ test("every region includes an external citation", () => {
       organs[k].sources.some((s) => new URL(s.url).protocol === "https:"),
     );
 });
+test("comparison includes two independently calculated timelines and exact settings", async () => {
+  const { comparisonCsv } = await import("../lib/workspace.ts");
+  const rows = comparisonCsv(defaults, { peak: 10, delay: 2 }).split("\r\n");
+  assert.equal(rows.length, 30);
+  const day7 = rows[8].split(",").map(Number);
+  assert.deepEqual(day7.slice(0, 4), [7, 7, 4, 93]);
+  assert.deepEqual(day7.slice(5, 7), [10, 2]);
+  assert.notEqual(day7[3], day7[7]);
+});

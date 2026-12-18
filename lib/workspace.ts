@@ -66,3 +66,18 @@ export type Snapshot = {
   day: number;
   check: Check | null;
 };
+
+export function comparisonCsv(current: Settings, draft: Settings) {
+  const rows = [
+    "day,original_peak_day,original_delay_days,original_infection_pct,original_response_pct,adjusted_peak_day,adjusted_delay_days,adjusted_infection_pct,adjusted_response_pct",
+  ];
+  for (let day = 0; day <= days; day++) {
+    const columns = [current, draft].flatMap((settings) => [
+      settings.peak,
+      settings.delay,
+      ...curves(day, settings).map((value) => (value * 100).toFixed(2)),
+    ]);
+    rows.push([day, ...columns].join(","));
+  }
+  return rows.join("\r\n");
+}

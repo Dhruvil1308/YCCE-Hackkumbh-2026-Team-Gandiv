@@ -22,7 +22,7 @@ Open [the workspace](http://127.0.0.1:3001). After the first build, restart with
 1. Choose **3D** in Organ explorer. Drag to turn and tilt, pinch or use the zoom buttons, then click an organ. Choose **Isolate organ** for a close-up. Reset returns to the whole body. The selector also works with a keyboard. Use Atlas on devices without WebGL.
 2. Select **View evidence** for the cited observations and study limitations. Search the Evidence library for organs, sources and historical WHO variant classifications.
 3. Choose **Upload FASTA**. Select a text file up to 10 MiB, paste text or try the synthetic example. Each record needs a nonempty header starting with `>` and sequence lines containing letters, periods, hyphens or asterisks. The format check counts characters, including gaps. It does not identify variants or validate biological content.
-4. Press play or scrub the response chart. Adjust timing in the sliders menu. Both curves use a fictional scale independent of the file and selected organ.
+4. Press play or scrub the response chart. Adjust timing in the sliders menu. Choose **Compare** to try a different response delay. Scrub the day slider to see differences, download both timelines as CSV or apply the adjusted settings. Both curves use a fictional scale independent of the file and selected organ.
 5. Export a one-page PDF or JSON with daily values. The Reports tab keeps summaries in memory until reload. File names, headers and raw sequences are excluded from downloads. Downloaded files remain on your device.
 
 ## Verify
