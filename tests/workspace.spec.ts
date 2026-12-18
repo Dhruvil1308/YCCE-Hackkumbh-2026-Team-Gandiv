@@ -1,5 +1,10 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
+
+// The 3D view glides into its home angle; wait before picking a point on it.
+const settle = (page: Page) => page.waitForTimeout(2400);
+const selected = (page: Page) =>
+  page.locator('.organ-rail button[aria-pressed="true"]');
 
 test.beforeEach(async ({ page, baseURL }) => {
   if (process.env.LOCAL_ONLY) {
@@ -84,17 +89,20 @@ test("atlas, full screen, WebGL and evidence links", async ({ page }) => {
   await expect(page.locator("canvas")).toBeVisible();
   const canvas = page.locator("canvas");
   const bounds = (await canvas.boundingBox())!;
+  await settle(page);
   await canvas.click({
     position: {
       x: bounds.width * 0.5 - bounds.height * 0.072,
       y: bounds.height * 0.49,
     },
   });
-  await expect(page.getByLabel("Organ", { exact: true })).toHaveValue("lungs");
+  await expect(selected(page)).toHaveText("Lungs");
   await click("Zoom in");
   await click("Zoom out");
   await canvas.press("ArrowRight");
-  await page.getByLabel("Organ", { exact: true }).selectOption("gut");
+  await canvas.press("ArrowDown");
+  await expect(selected(page)).toHaveText("Brain");
+  await click("Gut");
   await click("View evidence");
   await expect(page.getByRole("dialog").getByRole("link")).toHaveCount(2);
   await click("Close");
@@ -137,10 +145,12 @@ test("3D hover, isolation, pinch zoom and reset", async ({ page }) => {
   await expect(canvas).toBeVisible();
   const b = (await canvas.boundingBox())!;
   const pt = { x: b.width * 0.5 - b.height * 0.072, y: b.height * 0.49 };
+  await settle(page);
   await canvas.hover({ position: pt });
   await expect(page.locator(".part-tip")).toHaveText("Lungs");
   await page.getByRole("button", { name: "Isolate organ" }).click();
-  await page.getByLabel("Organ", { exact: true }).selectOption("brain");
+  await page.getByRole("button", { name: "Brain", exact: true }).click();
+  await settle(page);
   await canvas.hover({
     position: { x: b.width * 0.5 - b.height * 0.06, y: b.height * 0.5 },
   });
@@ -169,7 +179,7 @@ test("3D hover, isolation, pinch zoom and reset", async ({ page }) => {
     touchPoints: [],
   });
   await expect(page.getByLabel("Zoom level")).toHaveText("200%");
-  await expect(page.getByLabel("Organ", { exact: true })).toHaveValue("brain");
+  await expect(selected(page)).toHaveText("Brain");
   await page.getByLabel("Reset view").click();
   await expect(page.getByLabel("Zoom level")).toHaveText("100%");
   await expect(

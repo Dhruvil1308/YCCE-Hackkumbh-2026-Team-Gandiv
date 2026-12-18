@@ -304,7 +304,7 @@ export default function Home() {
         </div>
         {tab === 0 ? (
           <div className="dashboard">
-            <Atlas organ={organ} select={setOrgan} />
+            <Atlas organ={organ} select={setOrgan} sources={viewSources} />
             <section className="card insights">
               <div className="row">
                 <h2>

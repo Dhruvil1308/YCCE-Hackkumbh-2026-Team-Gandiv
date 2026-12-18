@@ -1600,41 +1600,39 @@ textarea {
 .spatial::before {
   background-image: radial-gradient(#a8d0ff55 0.7px, transparent 1px);
 }
-.spatial :is(.zoom, .view-select, .hint, .isolate, .part-tip) {
-  background: #112b49e8;
+.spatial
+  :is(.zoom, .view-select, .hint, .part-tip, .organ-rail, .organ-readout) {
+  background: #0c2341e0;
   color: #e2f6ff;
   border: 1px solid var(--border);
-  box-shadow: 0 4px 12px #030f2338;
+  box-shadow: 0 10px 28px #01081666;
+  backdrop-filter: blur(10px) saturate(1.2);
 }
 .spatial .hint {
+  top: 17px;
+  bottom: auto;
   color: #a9ceeb;
   pointer-events: none;
 }
 .spatial .square {
   color: #c9e2ff;
 }
-.spatial .square:enabled:hover,
-.isolate:hover,
-.isolate[aria-pressed="true"] {
+.spatial .square:enabled:hover {
   color: white;
   background: #24538d;
 }
-.isolate,
+.spatial .square[aria-pressed="true"] {
+  color: white;
+  background: #2f5f9e;
+  box-shadow: inset 0 0 0 1px #79b6ff5c;
+}
+.zoom .divide {
+  border-top: 1px solid var(--border);
+}
 .scale-readout,
 .part-tip {
   position: absolute;
   font-size: 12px;
-}
-.isolate {
-  top: 15px;
-  left: 15px;
-  gap: 7px;
-  border-radius: 9px;
-  padding: 8px 11px;
-}
-.isolate svg {
-  width: 16px;
-  height: 16px;
 }
 .scale-readout {
   top: 22px;
@@ -1651,9 +1649,137 @@ textarea {
 .spatial .fallback {
   color: white;
 }
+/* Direct organ picker and the educational readout, both 3D only. */
+.organ-rail {
+  position: absolute;
+  z-index: 1;
+  top: 15px;
+  left: 15px;
+  flex-direction: column;
+  gap: 2px;
+  padding: 5px;
+  border-radius: 13px;
+}
+.organ-rail button {
+  gap: 9px;
+  padding: 7px 13px 7px 9px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 560;
+  color: #a9ceeb;
+  transition:
+    color 0.18s,
+    background-color 0.18s;
+}
+.organ-rail i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #2f6f94;
+  box-shadow: 0 0 0 3px #2f6f9429;
+  transition:
+    background-color 0.22s,
+    box-shadow 0.22s;
+}
+.organ-rail button:hover {
+  color: #eaf7ff;
+  background: #1b406c85;
+}
+.organ-rail button[aria-pressed="true"] {
+  color: #fff;
+  background: #28538c8f;
+}
+.organ-rail button[aria-pressed="true"] i {
+  background: #ac90ff;
+  box-shadow:
+    0 0 0 3px #ac90ff33,
+    0 0 12px #ac90ffcc;
+}
+.organ-readout {
+  position: absolute;
+  z-index: 1;
+  left: 15px;
+  bottom: 19px;
+  width: min(274px, 60cqw);
+  padding: 12px 14px 11px;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.organ-readout .row {
+  gap: 10px;
+}
+.organ-readout strong {
+  font-size: 14.5px;
+  color: #fff;
+}
+.organ-readout .row > span {
+  font-size: 11.5px;
+  color: #93c0e2;
+  text-align: right;
+}
+.organ-readout small {
+  font-size: 12px;
+  line-height: 1.47;
+  color: #bcdcf3;
+}
+.organ-readout .link {
+  color: #c6abff;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.organ-readout .link:hover {
+  color: #fff;
+}
+.model-note {
+  white-space: nowrap;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.075em;
+  font-weight: 620;
+  color: #7fb6dd;
+  border: 1px solid #2e5e8d;
+  border-radius: 20px;
+  padding: 3px 9px;
+}
+.loading-model {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-size: 13px;
+  color: #a9ceeb;
+}
+.loading-model svg {
+  width: 17px;
+  height: 17px;
+  animation: turn 1.6s linear infinite;
+}
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
 @container (max-width:625px) {
   .spatial .hint {
     display: none;
+  }
+}
+@container (max-width:440px) {
+  .organ-readout {
+    display: none;
+  }
+}
+@container (max-width:360px) {
+  .organ-rail span {
+    display: none;
+  }
+  .organ-rail button {
+    padding: 8px;
   }
 }
 .compare {

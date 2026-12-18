@@ -1,4 +1,8 @@
 import * as T from "three";
+import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { useEffect, useRef, useState } from "react";
 import { type Organ, organKeys, organs } from "../lib/evidence";
 
@@ -42,24 +46,49 @@ function shell(sections: Section[]) {
   geo.computeVertexNormals();
   return geo;
 }
+
+// One clock drives the shell sweep, the halo and the orbiting dust.
+const clock = { value: 0 };
+
 function anatomy() {
   const body = new T.Group();
   const parts = new Map<Organ, T.MeshPhysicalMaterial>();
   organKeys.forEach((k) =>
     parts.set(
       k,
-      new T.MeshPhysicalMaterial({ clearcoat: 0.45, roughness: 0.38 }),
+      new T.MeshPhysicalMaterial({
+        roughness: 0.29,
+        metalness: 0.06,
+        clearcoat: 0.74,
+        clearcoatRoughness: 0.22,
+        sheen: 0.5,
+        sheenColor: new T.Color("#9adcff"),
+        iridescence: 0.22,
+        iridescenceIOR: 1.25,
+      }),
     ),
   );
+  // A glass skin: fresnel rim light plus a slow vertical scan band.
+  const sweep = { value: -4.4 };
   const outer = new T.ShaderMaterial({
     transparent: true,
     depthWrite: false,
     side: T.DoubleSide,
-    vertexShader: `varying vec3 n;
-      void main(){ n=normalMatrix*normal; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-    fragmentShader: `varying vec3 n;
-      void main(){float edge=pow(1.-abs(normalize(n).z),2.);
-      gl_FragColor=vec4(.07+.27*edge,.50+.34*edge,1.,.047+.74*edge);}`,
+    uniforms: { uTime: clock, uSweep: sweep },
+    vertexShader: `varying vec3 n; varying vec3 p;
+      void main(){ n=normalMatrix*normal; p=position;
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `uniform float uTime; uniform float uSweep;
+      varying vec3 n; varying vec3 p;
+      void main(){
+        float edge = pow(1. - abs(normalize(n).z), 2.1);
+        float band = exp(-pow((p.y - uSweep) * 3.6, 2.));
+        float weave = .5 + .5 * sin(p.y * 46. - uTime * 2.4);
+        vec3 col = vec3(.07 + .3 * edge, .5 + .36 * edge, 1.)
+                 + vec3(.45, .85, 1.) * band * .42;
+        float a = .04 + .58 * edge + .13 * band + .04 * weave * edge;
+        gl_FragColor = vec4(col, a);
+      }`,
   });
   const bone = new T.MeshPhysicalMaterial({
     color: "#6bbee5",
@@ -313,14 +342,141 @@ function anatomy() {
     0.127,
     "gut",
   );
-  return { body, parts };
+  return { body, parts, sweep };
 }
+
+// A full screen quad: gradient, scanner rings and star dust in one pass,
+// drawn behind the body so its scale never follows the model zoom.
+function backdrop() {
+  const scene = new T.Scene();
+  const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const uniforms = {
+    uTime: clock,
+    uSize: { value: new T.Vector2(1, 1) },
+    uFocus: { value: new T.Vector2(0, 0) },
+  };
+  const quad = new T.Mesh(
+    new T.PlaneGeometry(2, 2),
+    new T.ShaderMaterial({
+      depthWrite: false,
+      depthTest: false,
+      uniforms,
+      vertexShader: `varying vec2 uvs;
+        void main(){ uvs=uv; gl_Position=vec4(position.xy,0.,1.); }`,
+      fragmentShader: `uniform float uTime; uniform vec2 uSize; uniform vec2 uFocus;
+        varying vec2 uvs;
+        float noise(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        void main(){
+          vec2 p = (uvs - .5 - uFocus) * vec2(max(1., uSize.x / uSize.y), 1.) * 2.;
+          float r = length(p);
+          float a = atan(p.y, p.x);
+          vec3 col = mix(vec3(.021, .055, .117), vec3(.031, .157, .263),
+                         smoothstep(1.5, 0., r));
+          col += vec3(.04, .19, .34) * exp(-r * r * 1.7);
+          float rings = smoothstep(.9, 1., abs(sin(r * 14. - uTime * .45)));
+          col += vec3(.09, .4, .69) * rings * smoothstep(1.55, .2, r) * .5;
+          float spokes = smoothstep(.972, 1., abs(sin(a * 16.)));
+          col += vec3(.07, .28, .52) * spokes * smoothstep(1.3, .25, r) * .42;
+          vec2 cell = floor(uvs * uSize / 3.);
+          float seed = noise(cell);
+          float twinkle = .45 + .55 * sin(uTime * 1.9 + seed * 31.);
+          col += vec3(.72, .86, 1.) * step(.9977, seed) * (.3 + .7 * twinkle);
+          col *= .22 + .78 * smoothstep(2.4, .35, r);
+          gl_FragColor = vec4(col, 1.);
+        }`,
+    }),
+  );
+  quad.frustumCulled = false;
+  scene.add(quad);
+  return { scene, camera, uniforms, quad };
+}
+
+// A soft billboard glow plus dust orbiting whichever organ is selected.
+function focusGlow() {
+  const group = new T.Group();
+  const halo = new T.Mesh(
+    new T.PlaneGeometry(1, 1),
+    new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+      uniforms: { uTime: clock, uTint: { value: new T.Color("#7d55ff") } },
+      vertexShader: `varying vec2 uvs;
+        void main(){ uvs=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+      fragmentShader: `uniform float uTime; uniform vec3 uTint; varying vec2 uvs;
+        void main(){
+          float r = length(uvs - .5) * 2.;
+          float pulse = .82 + .18 * sin(uTime * 2.3);
+          float core = exp(-r * r * 4.6) * pulse;
+          float ring = smoothstep(.035, 0., abs(r - .62 - .05 * sin(uTime * 1.7)));
+          gl_FragColor = vec4(uTint * (core * .5 + ring * .3), (core * .3 + ring * .18));
+        }`,
+    }),
+  );
+  const count = 110;
+  const seeds = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    seeds[i * 3] = Math.random() * Math.PI * 2;
+    seeds[i * 3 + 1] = (Math.random() - 0.5) * 1.5;
+    seeds[i * 3 + 2] = 0.22 + Math.random() * 0.55;
+  }
+  const dustGeometry = new T.BufferGeometry();
+  dustGeometry.setAttribute("position", new T.BufferAttribute(seeds, 3));
+  dustGeometry.setAttribute("seed", new T.BufferAttribute(seeds, 3));
+  const dustSize = { value: 3 };
+  const dustRadius = { value: 1 };
+  const dust = new T.Points(
+    dustGeometry,
+    new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+      uniforms: { uTime: clock, uSize: dustSize, uRadius: dustRadius },
+      vertexShader: `attribute vec3 seed; uniform float uTime; uniform float uSize;
+        uniform float uRadius; varying float fade;
+        void main(){
+          float t = seed.x + uTime * seed.z;
+          vec3 at = vec3(cos(t) * cos(seed.y), sin(seed.y) * .9, sin(t) * cos(seed.y)) * uRadius;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(at, 1.);
+          gl_PointSize = uSize * (.6 + .5 * (1. + sin(t * 2.)));
+          fade = .25 + .75 * smoothstep(-1., 1., sin(t));
+        }`,
+      fragmentShader: `varying float fade;
+        void main(){
+          float d = length(gl_PointCoord - .5);
+          if (d > .5) discard;
+          gl_FragColor = vec4(vec3(.72, .62, 1.), smoothstep(.5, .05, d) * fade * .85);
+        }`,
+    }),
+  );
+  dust.frustumCulled = false;
+  group.add(halo, dust);
+  return { group, halo, dust, dustSize, dustRadius };
+}
+
+const centers: Record<Organ, number> = {
+  brain: 3.2,
+  nasal: 2.6,
+  lungs: 0.1,
+  liver: -1.4,
+  gut: -2.6,
+};
+const palette = {
+  rest: { color: "#1d6d93", emissive: "#01233c" },
+  hover: { color: "#3fb0d8", emissive: "#0b4f71" },
+  active: { color: "#a075ff", emissive: "#3f1b8a" },
+};
+// Exponential smoothing that behaves the same at any frame rate.
+const ease = (from: number, to: number, lambda: number, dt: number) =>
+  from + (to - from) * (1 - Math.exp(-lambda * dt));
+
 export default function Model({
   organ,
   select,
   zoom,
   reset,
   solo,
+  spin,
   setZoom,
 }: {
   organ: Organ;
@@ -328,6 +484,7 @@ export default function Model({
   zoom: number;
   reset: number;
   solo: boolean;
+  spin: boolean;
   setZoom: (value: number) => void;
 }) {
   const host = useRef<HTMLCanvasElement>(null);
@@ -335,101 +492,249 @@ export default function Model({
   const callback = useRef(select);
   const tip = useRef<HTMLSpanElement>(null);
   const update = useRef<
-    (key: Organ, z: number, r: number, only: boolean) => void
+    (key: Organ, z: number, r: number, only: boolean, turn: boolean) => void
   >(() => {});
   useEffect(() => {
     const canvas = host.current!;
+    const still = matchMedia("(prefers-reduced-motion: reduce)");
     let renderer: T.WebGLRenderer;
     try {
-      renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      renderer = new T.WebGLRenderer({ canvas, antialias: true });
     } catch {
       setFailed(true);
       return;
     }
+    renderer.toneMapping = T.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.96;
     const scene = new T.Scene();
-    const { body, parts } = anatomy();
+    const { body, parts, sweep } = anatomy();
+    const sky = backdrop();
+    const glow = focusGlow();
     const camera = new T.OrthographicCamera(-4, 4, 4, -4, 0.1, 70);
     camera.position.z = 12;
     const light = new T.DirectionalLight(0xffffff, 2.3);
     light.position.set(-4, 6, 6);
     const fill = new T.DirectionalLight(0xbad3ff, 2);
     fill.position.set(2, 3, -2);
+    const rim = new T.PointLight(0x9f7bff, 15, 26, 2);
+    rim.position.set(0, 1, -5);
     scene.add(
       body,
+      glow.group,
       light,
       fill,
+      rim,
       new T.HemisphereLight(0xffffff, 0xb5b5fa, 1.65),
     );
     const pickable = body.children.filter((m) => m.userData.key);
     // Store bounds before rotation so each isolated organ spins about its own center.
     const bounds = new Map<Organ, T.Box3>();
+    const spheres = new Map<Organ, T.Sphere>();
     for (const id of organKeys) {
       const box = new T.Box3();
       for (const mesh of pickable)
         if (mesh.userData.key === id) box.expandByObject(mesh);
       bounds.set(id, box);
+      spheres.set(id, box.getBoundingSphere(new T.Sphere()));
     }
+
+    let composer: EffectComposer | null = null;
+    let bloom: UnrealBloomPass | null = null;
+    try {
+      composer = new EffectComposer(renderer);
+      composer.addPass(new RenderPass(sky.scene, sky.camera));
+      const main = new RenderPass(scene, camera);
+      main.clear = false;
+      composer.addPass(main);
+      bloom = new UnrealBloomPass(new T.Vector2(1, 1), 0.42, 0.72, 0.74);
+      composer.addPass(bloom);
+      composer.addPass(new OutputPass());
+    } catch {
+      // Older drivers may refuse float render targets; draw without the glow.
+      composer?.dispose();
+      composer = null;
+    }
+
     let active = organ,
-      only = false,
+      only = solo,
+      turning = spin,
       magnification = zoom;
-    const render = () => {
+    let hovered: Organ | null = null;
+    // Eased view state, so switching organ or isolating glides into place.
+    const offset = new T.Vector3();
+    let shownZoom = zoom,
+      shownY = 0,
+      pulse = 0;
+    // Glide in from an angle once, so the depth of the model reads immediately.
+    let yaw = still.matches ? 0.25 : -0.85,
+      pitch = 0,
+      drift = 0,
+      homing = !still.matches;
+    const target = new T.Vector3();
+    const anchor = new T.Vector3();
+
+    function paint(dt: number) {
+      const motion = !still.matches;
+      const lambda = motion ? 7.5 : 1e4;
+      const sphere = spheres.get(active)!;
       if (only) {
-        const bounds3D = bounds.get(active)!;
-        const center = bounds3D.getCenter(new T.Vector3());
-        const radius = bounds3D.getBoundingSphere(new T.Sphere()).radius;
-        body.position.copy(center).applyQuaternion(body.quaternion).negate();
-        camera.zoom =
-          ((Math.min(camera.right, camera.top) * 0.78) / radius) *
-          magnification;
-        camera.position.y = 0;
+        target.copy(sphere.center);
+        const frame = Math.min(camera.right, camera.top) * 0.78;
+        shownZoom = ease(
+          shownZoom,
+          (frame / sphere.radius) * magnification,
+          lambda,
+          dt,
+        );
+        shownY = ease(shownY, 0, lambda, dt);
       } else {
-        body.position.set(0, 0, 0);
-        camera.zoom = magnification;
-        const centers = {
-          brain: 3.2,
-          nasal: 2.6,
-          lungs: 0.1,
-          liver: -1.4,
-          gut: -2.6,
-        };
-        camera.position.y = (1 - 1 / magnification) * centers[active];
+        target.set(0, 0, 0);
+        shownZoom = ease(shownZoom, magnification, lambda, dt);
+        shownY = ease(
+          shownY,
+          (1 - 1 / magnification) * centers[active],
+          lambda,
+          dt,
+        );
       }
+      offset.lerp(target, 1 - Math.exp(-lambda * dt));
+      if (homing) {
+        yaw = ease(yaw, 0.25, 3.6, dt);
+        pitch = ease(pitch, 0, 3.6, dt);
+        if (Math.abs(yaw - 0.25) < 0.002 && Math.abs(pitch) < 0.002) {
+          yaw = 0.25;
+          pitch = 0;
+          homing = false;
+        }
+      } else {
+        if (motion && turning) drift = ease(drift, 0.34, 2.4, dt);
+        else drift = ease(drift, 0, motion ? 3.2 : 1e4, dt);
+        yaw += drift * dt;
+      }
+      body.rotation.set(pitch, yaw, 0);
+      body.position.copy(offset).applyQuaternion(body.quaternion).negate();
+      camera.zoom = shownZoom;
+      camera.position.y = shownY;
       camera.updateProjectionMatrix();
-      renderer.render(scene, camera);
-    };
+
+      // Glow and dust follow the selected organ through every rotation.
+      anchor
+        .copy(sphere.center)
+        .applyQuaternion(body.quaternion)
+        .add(body.position);
+      glow.group.position.copy(anchor);
+      const reach = sphere.radius * (only ? 1.15 : 2.5);
+      glow.halo.scale.setScalar(reach * 2);
+      glow.halo.position.z = -sphere.radius - 0.6;
+      glow.dustRadius.value = reach * 0.78;
+      glow.dustSize.value =
+        Math.min(5.5, 2.2 * Math.sqrt(shownZoom)) * renderer.getPixelRatio();
+      glow.group.visible = motion || only;
+
+      if (motion) {
+        sweep.value = ((clock.value * 0.55) % 2.6) * 3.6 - 4.6;
+        pulse = 1.08 + 0.3 * Math.sin(clock.value * 2.3);
+      } else {
+        sweep.value = -40;
+        pulse = 1.1;
+      }
+      for (const [id, part] of parts) {
+        const tone =
+          id === active
+            ? palette.active
+            : id === hovered
+              ? palette.hover
+              : palette.rest;
+        part.color.set(tone.color);
+        part.emissive.set(tone.emissive);
+        part.emissiveIntensity = id === active ? pulse : 1;
+      }
+      if (composer) composer.render();
+      else renderer.render(scene, camera);
+    }
+
+    let frame = 0,
+      last = 0,
+      settling = true,
+      visible = true;
+    function loop(now: number) {
+      const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
+      last = now;
+      clock.value += dt;
+      paint(dt);
+      const idle =
+        still.matches &&
+        !homing &&
+        Math.abs(drift) < 0.001 &&
+        offset.distanceTo(target) < 0.001;
+      if (idle && !settling) {
+        frame = 0;
+        return;
+      }
+      settling = false;
+      frame = requestAnimationFrame(loop);
+    }
+    function kick() {
+      settling = true;
+      if (!frame && visible) frame = requestAnimationFrame(loop);
+    }
+    function halt() {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      last = 0;
+    }
+
     const observer = new ResizeObserver(() => {
       const { clientWidth: w, clientHeight: h } = canvas;
       if (!w || !h) return;
-      renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+      renderer.setPixelRatio(Math.min(composer ? 1.75 : 2, devicePixelRatio));
       renderer.setSize(w, h, false);
+      composer?.setSize(w, h);
+      bloom?.setSize(w, h);
+      sky.uniforms.uSize.value.set(w, h);
       camera.top = Math.max(4.36, (3.3 * h) / w);
       camera.bottom = -camera.top;
       camera.right = (camera.top * w) / h;
       camera.left = -camera.right;
       camera.updateProjectionMatrix();
-      render();
+      kick();
     });
     observer.observe(canvas);
-    let r0 = -1;
+    const watcher = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) kick();
+      else halt();
+    });
+    watcher.observe(canvas);
+    const wake = () => {
+      if (document.hidden) halt();
+      else kick();
+    };
+    document.addEventListener("visibilitychange", wake);
+    still.addEventListener("change", kick);
+
     const clearTip = () => {
       if (tip.current) tip.current.hidden = true;
       canvas.style.cursor = "";
+      if (hovered) {
+        hovered = null;
+        kick();
+      }
     };
-    update.current = (key, z, r, isolate) => {
+    let reference = reset;
+    update.current = (key, z, r, isolate, turn) => {
       clearTip();
-      if (r0 !== r) body.rotation.set(0, 0.25, 0);
-      r0 = r;
+      if (last && r !== reference) homing = true;
+      reference = r;
       active = key;
       only = isolate;
+      turning = turn;
       magnification = z;
       for (const mesh of body.children)
         mesh.visible = !only || mesh.userData.key === key;
-      for (const [id, part] of parts) {
-        part.color.set(id === key ? "#a075ff" : "#227ca6");
-        part.emissive.set(id === key ? "#361377" : "#002745");
-      }
-      render();
+      kick();
     };
+
     const ray = new T.Raycaster();
     function hit(e: PointerEvent) {
       const rect = canvas.getBoundingClientRect();
@@ -447,25 +752,32 @@ export default function Model({
     }
     const pointers = new Map<number, T.Vector2>();
     const start = new T.Vector2();
-    let yaw = 0,
-      pitch = 0,
+    let yaw0 = 0,
+      pitch0 = 0,
       pinchScale = 1,
-      moved = false;
+      moved = false,
+      swipe = 0,
+      stamp = 0;
     function beginGesture() {
       const [a, b] = pointers.values();
       if (!a) return;
       start.copy(a);
-      yaw = body.rotation.y;
-      pitch = body.rotation.x;
+      yaw0 = yaw;
+      pitch0 = pitch;
+      swipe = 0;
+      stamp = performance.now();
       if (b) pinchScale = magnification / Math.max(1, a.distanceTo(b));
     }
     const down = (e: PointerEvent) => {
       if (e.button !== 0) return;
       clearTip();
+      homing = false;
+      drift = 0;
       canvas.setPointerCapture(e.pointerId);
       pointers.set(e.pointerId, new T.Vector2(e.clientX, e.clientY));
       moved = pointers.size > 1;
       beginGesture();
+      kick();
     };
     const move = (e: PointerEvent) => {
       const p = pointers.get(e.pointerId);
@@ -475,6 +787,10 @@ export default function Model({
         if (!id) {
           clearTip();
           return;
+        }
+        if (id !== hovered) {
+          hovered = id;
+          kick();
         }
         canvas.style.cursor = "pointer";
         const t = tip.current;
@@ -499,13 +815,13 @@ export default function Model({
       }
       if (a.distanceTo(start) > 5) moved = true;
       if (!moved) return;
-      body.rotation.y = yaw + (a.x - start.x) * 0.011;
-      body.rotation.x = T.MathUtils.clamp(
-        pitch + (a.y - start.y) * 0.006,
-        -0.55,
-        0.55,
-      );
-      render();
+      const next = yaw0 + (a.x - start.x) * 0.011;
+      swipe =
+        (next - yaw) / Math.max(0.008, (performance.now() - stamp) / 1000);
+      stamp = performance.now();
+      yaw = next;
+      pitch = T.MathUtils.clamp(pitch0 + (a.y - start.y) * 0.006, -0.55, 0.55);
+      kick();
     };
     const release = (e: PointerEvent) => {
       if (!pointers.delete(e.pointerId)) return;
@@ -516,14 +832,24 @@ export default function Model({
       ) {
         const { id } = hit(e);
         if (id) callback.current(id);
+      } else if (!pointers.size && !still.matches) {
+        // Let a flick carry on, then settle back into the idle drift.
+        drift = T.MathUtils.clamp(swipe, -3.4, 3.4);
       }
       beginGesture();
+      kick();
     };
     const keydown = (e: KeyboardEvent) => {
+      const step = organKeys.indexOf(active);
       if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
         e.preventDefault();
-        body.rotation.y += e.key === "ArrowLeft" ? -0.25 : 0.25;
-        render();
+        homing = false;
+        yaw += e.key === "ArrowLeft" ? -0.25 : 0.25;
+        kick();
+      } else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        e.preventDefault();
+        const next = (step + (e.key === "ArrowUp" ? -1 : 1) + 5) % 5;
+        callback.current(organKeys[next]);
       }
     };
     canvas.onpointerdown = down;
@@ -535,7 +861,11 @@ export default function Model({
     canvas.onpointerleave = clearTip;
     canvas.onkeydown = keydown;
     return () => {
+      halt();
       observer.disconnect();
+      watcher.disconnect();
+      document.removeEventListener("visibilitychange", wake);
+      still.removeEventListener("change", kick);
       canvas.onpointerleave =
         canvas.onpointercancel =
         canvas.onlostpointercapture =
@@ -545,19 +875,24 @@ export default function Model({
         canvas.onpointerup =
         canvas.onkeydown =
           null;
-      body.children.forEach((mesh) => {
-        if (mesh instanceof T.Mesh) {
-          mesh.geometry.dispose();
-          mesh.material.dispose();
-        }
-      });
+      for (const group of [body, glow.group]) {
+        group.children.forEach((mesh) => {
+          if (mesh instanceof T.Mesh || mesh instanceof T.Points) {
+            mesh.geometry.dispose();
+            (mesh.material as T.Material).dispose();
+          }
+        });
+      }
+      sky.quad.geometry.dispose();
+      (sky.quad.material as T.Material).dispose();
+      composer?.dispose();
       renderer.dispose();
     };
   }, [setZoom]);
   useEffect(() => {
     callback.current = select;
-    update.current(organ, zoom, reset, solo);
-  }, [organ, zoom, reset, select, solo]);
+    update.current(organ, zoom, reset, solo, spin);
+  }, [organ, zoom, reset, select, solo, spin]);
   return failed ? (
     <p className="fallback">
       3D needs WebGL. Switch to Atlas to explore organs on this device.
@@ -567,7 +902,7 @@ export default function Model({
       <span hidden className="part-tip" ref={tip} />
       <canvas
         tabIndex={0}
-        aria-label="3D anatomy. Drag or press the left and right arrows to rotate."
+        aria-label="3D anatomy. Drag or press the left and right arrows to rotate. Press the up and down arrows to change organ."
         ref={host}
       />
     </>

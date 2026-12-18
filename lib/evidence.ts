@@ -29,6 +29,8 @@ export const organs = {
     name: "Lungs",
     system: "Respiratory system",
     image: "0% 0%",
+    // Names the shapes the illustrative 3D model draws, not a clinical finding.
+    parts: "Trachea, bronchial tree and both lungs",
     summary:
       "COVID-19 can cause coughing and shortness of breath. In severe cases, inflammation in the lungs can interfere with oxygen exchange.",
     detail:
@@ -39,6 +41,7 @@ export const organs = {
     name: "Brain",
     system: "Nervous system",
     image: "50% 0%",
+    parts: "Cerebral hemispheres with surface gyri",
     summary:
       "Some people with Long COVID report brain fog, headaches or difficulty concentrating. These symptoms can change over time.",
     detail:
@@ -49,6 +52,7 @@ export const organs = {
     name: "Nasal cavity",
     system: "Upper respiratory tract",
     image: "50% 100%",
+    parts: "Nasal cavity above the upper airway",
     summary:
       "Nasal congestion, a runny nose and changes in smell have been reported with COVID-19. Symptoms vary between individuals.",
     detail:
@@ -59,6 +63,7 @@ export const organs = {
     name: "Liver",
     system: "Hepatobiliary system",
     image: "100% 0%",
+    parts: "Liver lobe under the right rib cage",
     summary:
       "A study of 1,827 hospitalized patients with COVID-19 found that abnormal liver test results were common at admission.",
     detail:
@@ -69,6 +74,7 @@ export const organs = {
     name: "Gut",
     system: "Digestive system",
     image: "0% 100%",
+    parts: "Small intestine with the surrounding colon",
     summary:
       "Nausea, vomiting and diarrhea can occur during COVID-19. Digestive symptoms have also been reported in people with Long COVID.",
     detail:

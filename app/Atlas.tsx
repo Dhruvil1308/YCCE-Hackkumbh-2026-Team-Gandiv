@@ -10,6 +10,9 @@ import {
   X,
   Rotate3D,
   Focus,
+  BookOpen,
+  Orbit,
+  Hand,
 } from "lucide-react";
 import { type Organ, organs, organKeys } from "../lib/evidence";
 const Model = lazy(() => import("./Model"));
@@ -129,10 +132,35 @@ function Diagram({ organ, select, zoom }: Props & { zoom: number }) {
     </div>
   );
 }
-export default function Atlas({ organ, select }: Props) {
+
+// A direct picker for the 3D view, so organs can be reached without hunting.
+function OrganRail({ organ, select }: Props) {
+  return (
+    <div className="organ-rail" role="group" aria-label="Select organ">
+      {organKeys.map((key) => (
+        <button
+          key={key}
+          aria-pressed={organ === key}
+          onClick={() => select(key)}
+          title={organs[key].system}
+        >
+          <i />
+          <span>{organs[key].name}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export default function Atlas({
+  organ,
+  select,
+  sources,
+}: Props & { sources?: (organ: Organ) => void }) {
   const [zoom, setZoom] = useState(1);
   const [three, setThree] = useState(false);
   const [solo, isolate] = useState(false);
+  const [spin, setSpin] = useState(false);
   const [reset, setReset] = useState(0);
   const [full, setFull] = useState(false);
   const panel = useRef<HTMLDialogElement>(null);
@@ -144,8 +172,10 @@ export default function Atlas({ organ, select }: Props) {
   function switchView(on: boolean) {
     setThree(on);
     isolate(false);
+    setSpin(false);
     setZoom(1);
   }
+  const data = organs[organ];
   const contents = (
     <>
       <div className="panel-heading row">
@@ -174,32 +204,28 @@ export default function Atlas({ organ, select }: Props) {
       </div>
       <div className={three ? "canvas spatial" : "canvas"}>
         {three ? (
-          <Suspense fallback={<span className="hint">Loading 3D model…</span>}>
+          <Suspense
+            fallback={
+              <span className="loading-model" role="status">
+                <Orbit />
+                Loading 3D model…
+              </span>
+            }
+          >
             <Model
               organ={organ}
               select={select}
               zoom={zoom}
               reset={reset}
               solo={solo}
+              spin={spin}
               setZoom={setZoom}
             />
           </Suspense>
         ) : (
           <Diagram organ={organ} select={select} zoom={zoom} />
         )}
-        {three && (
-          <button
-            className="isolate"
-            aria-pressed={solo}
-            onClick={() => {
-              isolate(!solo);
-              setZoom(1);
-            }}
-          >
-            <Focus />
-            {solo ? "Show body" : "Isolate organ"}
-          </button>
-        )}
+        {three && <OrganRail organ={organ} select={select} />}
         {(three || zoom !== 1) && (
           <span className="scale-readout" aria-label="Zoom level">
             {Math.round(zoom * 100)}%
@@ -224,6 +250,31 @@ export default function Atlas({ organ, select }: Props) {
           >
             <Minus />
           </button>
+          {three && (
+            <>
+              <button
+                className="square divide"
+                aria-pressed={solo}
+                title={solo ? "Show whole body" : "Isolate organ"}
+                aria-label={solo ? "Show whole body" : "Isolate organ"}
+                onClick={() => {
+                  isolate(!solo);
+                  setZoom(1);
+                }}
+              >
+                <Focus />
+              </button>
+              <button
+                className="square"
+                aria-pressed={spin}
+                title={spin ? "Stop turntable" : "Start turntable"}
+                aria-label={spin ? "Stop turntable" : "Start turntable"}
+                onClick={() => setSpin(!spin)}
+              >
+                {spin ? <Hand /> : <Orbit />}
+              </button>
+            </>
+          )}
           <button
             className="square"
             title="Reset view"
@@ -231,13 +282,14 @@ export default function Atlas({ organ, select }: Props) {
             onClick={() => {
               setZoom(1);
               isolate(false);
+              setSpin(false);
               setReset((v) => v + 1);
             }}
           >
             <RotateCcw />
           </button>
         </div>
-        {(three || zoom > 1) && (
+        {!three && zoom > 1 && (
           <select
             className="view-select"
             value={organ}
@@ -252,15 +304,34 @@ export default function Atlas({ organ, select }: Props) {
           </select>
         )}
         {three && (
+          <div className="organ-readout" aria-live="polite">
+            <div className="row">
+              <strong>{data.name}</strong>
+              <span>{data.system}</span>
+            </div>
+            <small>{data.parts}</small>
+            <div className="row">
+              <span className="model-note">Illustrative model</span>
+              {sources && (
+                <button className="link" onClick={() => sources(organ)}>
+                  <BookOpen />
+                  {data.sources.length}{" "}
+                  {data.sources.length === 1 ? "source" : "sources"}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+        {three && (
           <span className="hint">
             <Rotate3D />
-            Drag to rotate · Pinch to zoom
+            Drag to rotate · Pinch to zoom · Click an organ
           </span>
         )}
       </div>
       {full && (
         <div className="atlas-foot">
-          <b>{organs[organ].name}</b> {organs[organ].summary}
+          <b>{data.name}</b> {data.summary}
         </div>
       )}
     </>
