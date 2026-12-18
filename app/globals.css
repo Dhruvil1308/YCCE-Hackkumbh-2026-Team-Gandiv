@@ -1600,44 +1600,80 @@ textarea {
 
 .spatial {
   background: radial-gradient(
-    ellipse at 50% 43%,
-    #153d61,
-    #0a1933 62%,
-    #071225
+    ellipse 53% 73% at 50% 46%,
+    #192e57,
+    #101e39 61%,
+    #0b1428
   );
   --border: #a4ceff35;
 }
-.spatial::before {
-  background-image: radial-gradient(#a8d0ff55 0.7px, transparent 1px);
+.canvas.spatial::before {
+  background: radial-gradient(#99b8fe42 0.75px, transparent 0.95px) center/22px
+    22px;
+  mask-image: linear-gradient(90deg, black, transparent 42% 58%, black);
 }
-.spatial
-  :is(.zoom, .view-select, .hint, .part-tip, .organ-rail, .organ-readout) {
-  background: #0c2341e0;
-  color: #e2f6ff;
+.spatial canvas {
+  background: radial-gradient(
+    ellipse 29% 32% at var(--glow-x, 50%) var(--glow-y, 50%),
+    #6949fa4a,
+    transparent
+  );
+}
+.spatial.isolated canvas {
+  background: radial-gradient(
+    ellipse 48% 56% at center,
+    #6049db55,
+    transparent
+  );
+}
+.spatial :is(.zoom, .part-tip, .organ-rail) {
+  background: #0e1c35de;
+  color: #e2f0ff;
   border: 1px solid var(--border);
-  box-shadow: 0 10px 28px #01081666;
-  backdrop-filter: blur(10px) saturate(1.2);
+  box-shadow: 0 8px 22px #01081640;
+  backdrop-filter: blur(10px);
 }
 .spatial .hint {
-  top: 17px;
-  bottom: auto;
-  color: #a9ceeb;
+  bottom: 16px;
+  left: 16px;
+  transform: none;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: #a4bbdc;
   pointer-events: none;
+  padding: 0;
 }
-.spatial .square {
-  color: #c9e2ff;
+.spatial .zoom {
+  top: 50%;
+  right: 15px;
+  bottom: auto;
+  transform: translateY(-50%);
+  flex-direction: column;
+  padding: 4px;
+  gap: 2px;
+}
+.spatial .zoom button {
+  width: 36px;
+  height: 36px;
+  color: #c9dcff;
+  border-radius: 8px;
+}
+.spatial .zoom .square:last-child,
+.spatial .zoom .divide {
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 8px 8px;
 }
 .spatial .square:enabled:hover {
   color: white;
-  background: #24538d;
+  background: #253a60;
 }
 .spatial .square[aria-pressed="true"] {
   color: white;
-  background: #2f5f9e;
-  box-shadow: inset 0 0 0 1px #79b6ff5c;
-}
-.zoom .divide {
-  border-top: 1px solid var(--border);
+  background: #6047bd;
+  box-shadow: inset 0 0 0 1px #bbafff63;
+  border-radius: 8px;
 }
 .scale-readout,
 .part-tip {
@@ -1645,10 +1681,11 @@ textarea {
   font-size: 12px;
 }
 .scale-readout {
-  top: 22px;
-  right: 20px;
+  top: 19px;
+  right: 19px;
   font-variant-numeric: tabular-nums;
-  color: #a9ceeb;
+  color: #b7c8ec;
+  pointer-events: none;
 }
 .part-tip {
   z-index: 2;
@@ -1658,101 +1695,206 @@ textarea {
 }
 .spatial .fallback {
   color: white;
+  max-width: 50%;
+  left: 25%;
+  padding: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  line-height: 1.5;
 }
-/* Direct organ picker and the educational readout, both 3D only. */
 .organ-rail {
   position: absolute;
   z-index: 1;
   top: 15px;
   left: 15px;
+  display: flex;
+  align-items: stretch;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   padding: 5px;
-  border-radius: 13px;
+  border-radius: 14px;
 }
 .organ-rail button {
-  gap: 9px;
-  padding: 7px 13px 7px 9px;
-  border-radius: 8px;
-  font-size: 12.5px;
-  font-weight: 560;
-  color: #a9ceeb;
+  gap: 8px;
+  padding: 4px 11px 4px 4px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 550;
+  color: #bbceeb;
   transition:
     color 0.18s,
     background-color 0.18s;
 }
-.organ-rail i {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #2f6f94;
-  box-shadow: 0 0 0 3px #2f6f9429;
-  transition:
-    background-color 0.22s,
-    box-shadow 0.22s;
+.organ-rail .organ-icon {
+  width: 31px;
+  mix-blend-mode: screen;
+  background: transparent;
+  border-radius: 7px;
+}
+.organ-rail .organ-icon::before {
+  inset: 0;
+  mix-blend-mode: screen;
+  filter: invert(1) hue-rotate(160deg) saturate(1.45) brightness(1.46);
 }
 .organ-rail button:hover {
-  color: #eaf7ff;
-  background: #1b406c85;
+  color: white;
+  background: #233858;
 }
 .organ-rail button[aria-pressed="true"] {
-  color: #fff;
-  background: #28538c8f;
-}
-.organ-rail button[aria-pressed="true"] i {
-  background: #ac90ff;
-  box-shadow:
-    0 0 0 3px #ac90ff33,
-    0 0 12px #ac90ffcc;
+  color: white;
+  background: linear-gradient(108deg, #5a40b8c4, #402f8a99);
+  box-shadow: inset 0 0 0 1px #af95ff88;
 }
 .organ-readout {
-  position: absolute;
-  z-index: 1;
-  left: 15px;
-  bottom: 19px;
-  width: min(274px, 60cqw);
-  padding: 12px 14px 11px;
-  border-radius: 14px;
+  container-type: inline-size;
+  background: #101d36;
+  color: white;
+  border-top: 1px solid #2c3d5b;
   display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-.organ-readout .row {
-  gap: 10px;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px;
+  flex: none;
 }
 .organ-readout strong {
-  font-size: 14.5px;
-  color: #fff;
-}
-.organ-readout .row > span {
-  font-size: 11.5px;
-  color: #93c0e2;
-  text-align: right;
-}
-.organ-readout small {
-  font-size: 12px;
-  line-height: 1.47;
-  color: #bcdcf3;
-}
-.organ-readout .link {
-  color: #c6abff;
-  font-size: 12.5px;
-  white-space: nowrap;
-}
-.organ-readout .link:hover {
-  color: #fff;
+  font-size: 15px;
+  font-weight: 640;
 }
 .model-note {
+  margin-left: 10px;
+  font-size: 11.5px;
+  font-weight: 460;
+  color: #a6badb;
   white-space: nowrap;
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.075em;
-  font-weight: 620;
-  color: #7fb6dd;
-  border: 1px solid #2e5e8d;
-  border-radius: 20px;
-  padding: 3px 9px;
+}
+.organ-readout small {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #bed1f0;
+}
+.organ-readout .link {
+  color: #c7b7ff;
+  white-space: nowrap;
+  font-size: 12.5px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+}
+.organ-readout .link:hover {
+  color: white;
+}
+.lung-layers {
+  display: flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: #0a1327;
+  box-shadow: inset 0 0 0 1px #2d3a5b;
+}
+.lung-layers button {
+  padding: 0 10px;
+  height: 32px;
+  border-radius: 7px;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 570;
+  color: #bac9e8;
+}
+.lung-layers button:hover {
+  color: white;
+  background: #25395b;
+}
+.lung-layers button[aria-pressed="true"] {
+  color: white;
+  background: #583ab0;
+}
+@container (max-width: 570px) {
+  .model-description:has(+ .lung-layers) small,
+  .lung-layers + .link span {
+    display: none;
+  }
+  .model-description:has(+ .lung-layers) .model-note {
+    margin: 1px 0 0;
+    display: block;
+  }
+  .lung-layers + .link {
+    justify-content: center;
+    width: 32px;
+    flex: none;
+  }
+}
+@container (max-width: 392px) {
+  .model-description:has(+ .lung-layers) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .lung-layers {
+    flex: 1;
+  }
+  .lung-layers button {
+    flex: 1;
+    padding: 0 5px;
+  }
+}
+@container (max-width: 585px) {
+  .organ-rail .rail-name,
+  .spatial .hint {
+    display: none;
+  }
+  .organ-rail {
+    top: 50%;
+    transform: translateY(-50%);
+    left: 8px;
+    padding: 3px;
+  }
+  .organ-rail button {
+    padding: 4px;
+  }
+  .spatial .zoom {
+    right: 8px;
+    padding: 3px;
+  }
+  .scale-readout {
+    right: 12px;
+    top: 10px;
+  }
+}
+.isolated .organ-rail .rail-name {
+  display: none;
+}
+.isolated .organ-rail button {
+  padding: 4px;
+}
+.isolated .organ-rail {
+  top: 50%;
+  transform: translateY(-50%);
+}
+@container (max-width: 430px) {
+  .organ-readout small {
+    display: none;
+  }
+  .model-note {
+    display: block;
+    margin: 2px 0 0;
+  }
+}
+@container (max-height: 292px) {
+  .spatial .zoom button {
+    width: 31px;
+    height: 31px;
+  }
+  .organ-rail button {
+    padding-block: 1px;
+  }
+  .spatial .scale-readout {
+    right: 59px;
+  }
 }
 .loading-model {
   position: absolute;
@@ -1772,24 +1914,6 @@ textarea {
 @keyframes turn {
   to {
     transform: rotate(1turn);
-  }
-}
-@container (max-width:625px) {
-  .spatial .hint {
-    display: none;
-  }
-}
-@container (max-width:440px) {
-  .organ-readout {
-    display: none;
-  }
-}
-@container (max-width:360px) {
-  .organ-rail span {
-    display: none;
-  }
-  .organ-rail button {
-    padding: 8px;
   }
 }
 .compare {

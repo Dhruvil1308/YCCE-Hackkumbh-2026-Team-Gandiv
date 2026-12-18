@@ -34,6 +34,7 @@ async function demo(t) {
     "atlas-dark.png",
     "india-weekly.csv",
     "organ-icons.png",
+    "anatomy.glb",
   ]) {
     const content = name === "india-weekly.csv" ? csv : name;
     writeFileSync(join(cwd, "site", name), content);
@@ -53,8 +54,11 @@ test("launcher checks assets and reports corrupt files without opening a port", 
       encoding: "utf8",
       timeout: 4000,
     });
-  assert.match(run("--check").stdout, /6 site files verified/);
+  assert.match(run("--check").stdout, /7 site files verified/);
   assert.match(run("65536").stderr, /Usage/);
+  writeFileSync(join(cwd, "site", "anatomy.glb"), "changed");
+  assert.match(run("--check").stderr, /checksum mismatch for anatomy.glb/);
+  writeFileSync(join(cwd, "site", "anatomy.glb"), "anatomy.glb");
   writeFileSync(join(cwd, "pathoshield.db"), "changed");
   assert.match(run("--check").stderr, /checksum mismatch for pathoshield.db/);
   writeFileSync(join(cwd, "site", "atlas.png"), "changed");
@@ -76,16 +80,23 @@ test(
       if (e.code !== "EADDRINUSE") throw e;
     }
     const child = spawn(process.execPath, ["start.mjs"], { cwd });
-    t.after(() => child.kill());
-    const [line] = await Promise.race([
-      once(child.stdout, "data"),
-      once(child, "exit").then(() => {
-        throw Error("Launcher failed");
-      }),
-    ]);
-    const url = line.toString().match(/http:\/\/127\.0\.0\.1:\d+/)[0];
-    assert.notEqual(new URL(url).port, "3001");
-    assert.equal(await (await fetch(url)).text(), "index.html");
-    assert.equal((await fetch(url + "/manifest.json")).status, 404);
+    try {
+      const [line] = await Promise.race([
+        once(child.stdout, "data"),
+        once(child, "exit").then(() => {
+          throw Error("Launcher failed");
+        }),
+      ]);
+      const url = line.toString().match(/http:\/\/127\.0\.0\.1:\d+/)[0];
+      assert.notEqual(new URL(url).port, "3001");
+      assert.equal(await (await fetch(url)).text(), "index.html");
+      assert.equal((await fetch(url + "/manifest.json")).status, 404);
+      const glb = await fetch(url + "/anatomy.glb");
+      assert.equal(glb.headers.get("content-type"), "model/gltf-binary");
+      assert.equal(await glb.text(), "anatomy.glb");
+    } finally {
+      // Windows locks the fixture directory while it is the launcher's cwd.
+      if (child.exitCode === null && child.kill()) await once(child, "exit");
+    }
   },
 );

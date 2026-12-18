@@ -186,6 +186,67 @@ test("3D hover, isolation, pinch zoom and reset", async ({ page }) => {
     page.getByRole("button", { name: "Isolate organ" }),
   ).toHaveAttribute("aria-pressed", "false");
 });
+test("3D layers render on a small screen and reset with the model", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const errors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") errors.push(msg.text());
+  });
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.goto("/#3d");
+  const canvas = page.locator("canvas");
+  await expect(canvas).toBeVisible();
+  await button("Hide surrounding anatomy").click();
+  await expect(button("Show surrounding anatomy")).toBeVisible();
+  await button("Isolate organ").click();
+  await expect(button("Airways")).toHaveAttribute("aria-pressed", "true");
+  const center = async () => {
+    // Sample only the model so a changed button cannot make this pass.
+    const rect = (await canvas.boundingBox())!;
+    return page.screenshot({
+      clip: {
+        x: rect.x + rect.width / 2 - 54,
+        y: rect.y + rect.height / 2 - 52,
+        width: 108,
+        height: 104,
+      },
+    });
+  };
+  await canvas.scrollIntoViewIfNeeded();
+  const airways = await center();
+  await button("Arteries").click();
+  await expect(button("Arteries")).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(async () => (await center()).equals(airways)).toBe(false);
+  const arteries = await center();
+  await button("Lobes").click();
+  await expect.poll(async () => (await center()).equals(arteries)).toBe(false);
+  for (const name of ["Brain", "Nasal cavity", "Liver", "Gut"]) {
+    await button(name).click();
+    await expect(selected(page)).toHaveText(name);
+    await expect(page.getByRole("group", { name: "Lung detail" })).toHaveCount(
+      0,
+    );
+  }
+  await button("Reset view").click();
+  await expect(button("Hide surrounding anatomy")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  expect(errors).toEqual([]);
+});
+test("an unreadable 3D model leaves Atlas available", async ({ page }) => {
+  await page.route("**/anatomy.glb", (route) =>
+    route.fulfill({ contentType: "model/gltf-binary", body: "invalid" }),
+  );
+  await page.getByRole("button", { name: "3D", exact: true }).click();
+  await expect(page.locator(".fallback")).toContainText("Switch to Atlas");
+  await page.getByRole("button", { name: "Atlas", exact: true }).click();
+  await expect(page.locator(".diagram")).toBeVisible();
+});
 test("comparison can be cancelled, exported or applied", async ({ page }) => {
   const compare = page.getByRole("button", { name: "Compare timelines" });
   const dialog = page.getByRole("dialog");

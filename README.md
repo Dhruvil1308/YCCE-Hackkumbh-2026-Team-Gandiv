@@ -72,7 +72,7 @@ Open **Evidence library → Dataset** for [209 weekly WHO reports from India](da
 
 The workspace starts in dark mode. The sun or moon in the header switches themes. Only this preference is saved in browser storage. Tap a label or the illustration to focus an organ in Atlas. Zoom stays centered on the selection, and the menu lets you change organs while zoomed in. The chart legend shows both illustrative values at the selected day.
 
-1. Choose **3D** in Organ explorer. Drag to turn and tilt, pinch or use the zoom buttons, then click an organ. Choose **Isolate organ** for a close-up. Reset returns to the whole body. The selector also works with a keyboard. Use Atlas on devices without WebGL.
+1. Choose **3D** in Organ explorer or [open 3D directly](http://127.0.0.1:3001/#3d). Drag to turn and tilt, pinch or use the zoom buttons, then click an organ. The bone button hides or shows surrounding anatomy. Choose **Isolate organ** for a close-up. For the lungs, switch among **Lobes**, **Airways** and **Arteries**. Reset restores the whole view. The selector also works with a keyboard. Use Atlas on devices without WebGL.
 2. Select **View evidence** for the cited observations and study limitations. Search the Evidence library for organs, sources and historical WHO variant classifications. Select **Compare** to review two organs side by side and download a one-page PDF with linked references. The library keeps searches and comparison choices in memory across tabs. The browser Back and Forward buttons revisit sections. Only section names appear in the URL. Opening sources leaves your workspace unchanged. Choose **Explore** to move to an organ or **Compare organs** to start a comparison from its sources.
 3. Choose **Upload FASTA**. Select a text file up to 10 MiB, paste text or try the synthetic example. Each record needs a nonempty header starting with `>` and sequence lines containing letters, periods, hyphens or asterisks. The format check counts characters, including gaps. It does not identify variants or validate biological content.
 4. Press play or scrub the response chart. Adjust timing in the sliders menu. Choose **Compare** to try a different response delay. Scrub the day slider to see differences, download both timelines as CSV or apply the adjusted settings. Both curves use a fictional scale independent of the file and selected organ.
@@ -102,6 +102,6 @@ Alternatively, run `CHROME_CHANNEL=chrome npm run e2e` with installed Google Chr
 
 ## Project
 
-Next.js and React provide the interface. Three.js renders the hand-built schematic. Anime.js animates panel transitions. jsPDF generates local PDFs. The atlas and organ thumbnails are AI-generated educational illustrations. They are unsuitable for clinical interpretation.
+Next.js and React provide the interface. Three.js renders a simplified [3D model adapted from BodyParts3D](docs/anatomy.md). BodyParts3D, © The Database Center for Life Science licensed under [CC Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). Anime.js animates panel transitions. jsPDF generates local PDFs. The atlas and organ thumbnails are AI-generated educational illustrations. All views are unsuitable for clinical interpretation.
 
 Team Gandiv members are Dhruvil Prajapati (lead), Ansh Oza and Mihir Bhavsar.

@@ -19,6 +19,7 @@ const contentTypes = {
   ".woff2": "font/woff2",
   ".png": "image/png",
   ".svg": "image/svg+xml",
+  ".glb": "model/gltf-binary",
   ".ico": "image/x-icon",
 };
 const args = process.argv.slice(2);
@@ -44,6 +45,7 @@ try {
     "atlas-dark.png",
     "india-weekly.csv",
     "organ-icons.png",
+    "anatomy.glb",
   ]) {
     if (!manifest?.[required]) throw Error("Missing entry for " + required);
   }
@@ -137,8 +139,9 @@ const server = createServer((request, response) => {
     "Content-Length": data.byteLength,
     "X-Content-Type-Options": "nosniff",
     "Cache-Control": "no-store",
+    // Three.js decodes the compressed GLB with its bundled Meshopt WebAssembly.
     "Content-Security-Policy":
-      "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'",
+      "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'",
   });
   response.end(data);
 });

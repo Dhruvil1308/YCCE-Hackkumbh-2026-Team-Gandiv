@@ -12,9 +12,12 @@ import {
   Focus,
   BookOpen,
   Orbit,
+  Bone,
   Hand,
 } from "lucide-react";
 import { type Organ, organs, organKeys } from "../lib/evidence";
+import { Icon } from "./common";
+import type { LungLayer } from "./anatomy";
 const Model = lazy(() => import("./Model"));
 
 // Anchor in the original atlas, then place a label on the left or right rail.
@@ -140,12 +143,13 @@ function OrganRail({ organ, select }: Props) {
       {organKeys.map((key) => (
         <button
           key={key}
+          aria-label={organs[key].name}
           aria-pressed={organ === key}
           onClick={() => select(key)}
-          title={organs[key].system}
+          title={organs[key].name + " · " + organs[key].system}
         >
-          <i />
-          <span>{organs[key].name}</span>
+          <Icon organ={key} />
+          <span className="rail-name">{organs[key].name}</span>
         </button>
       ))}
     </div>
@@ -161,6 +165,17 @@ export default function Atlas({
   const [three, setThree] = useState(false);
   const [solo, isolate] = useState(false);
   const [spin, setSpin] = useState(false);
+  const [skeleton, setSkeleton] = useState(true);
+  const [layer, setLayer] = useState<LungLayer>("Airways");
+  useEffect(() => {
+    function open3d() {
+      if (window.location.hash === "#3d") setThree(true);
+    }
+    open3d();
+    window.addEventListener("hashchange", open3d);
+    return () => window.removeEventListener("hashchange", open3d);
+  }, []);
+  const inspectLungs = solo && organ === "lungs";
   const [reset, setReset] = useState(0);
   const [full, setFull] = useState(false);
   const panel = useRef<HTMLDialogElement>(null);
@@ -170,7 +185,12 @@ export default function Atlas({
     setFull(!full);
   };
   function switchView(on: boolean) {
+    if (!on && window.location.hash === "#3d") {
+      history.replaceState(history.state, "", "#workspace");
+    }
     setThree(on);
+    setSkeleton(true);
+    setLayer("Airways");
     isolate(false);
     setSpin(false);
     setZoom(1);
@@ -202,7 +222,11 @@ export default function Atlas({
           </button>
         </div>
       </div>
-      <div className={three ? "canvas spatial" : "canvas"}>
+      <div
+        className={
+          three ? "canvas spatial" + (solo ? " isolated" : "") : "canvas"
+        }
+      >
         {three ? (
           <Suspense
             fallback={
@@ -219,6 +243,8 @@ export default function Atlas({
               reset={reset}
               solo={solo}
               spin={spin}
+              skeleton={skeleton}
+              layer={inspectLungs ? layer : "Airways"}
               setZoom={setZoom}
             />
           </Suspense>
@@ -252,8 +278,27 @@ export default function Atlas({
           </button>
           {three && (
             <>
+              {!solo && (
+                <button
+                  className="square divide"
+                  title={
+                    skeleton
+                      ? "Hide surrounding anatomy"
+                      : "Show surrounding anatomy"
+                  }
+                  aria-label={
+                    skeleton
+                      ? "Hide surrounding anatomy"
+                      : "Show surrounding anatomy"
+                  }
+                  aria-pressed={skeleton}
+                  onClick={() => setSkeleton((shown) => !shown)}
+                >
+                  <Bone />
+                </button>
+              )}
               <button
-                className="square divide"
+                className="square"
                 aria-pressed={solo}
                 title={solo ? "Show whole body" : "Isolate organ"}
                 aria-label={solo ? "Show whole body" : "Isolate organ"}
@@ -283,6 +328,8 @@ export default function Atlas({
               setZoom(1);
               isolate(false);
               setSpin(false);
+              setSkeleton(true);
+              setLayer("Airways");
               setReset((v) => v + 1);
             }}
           >
@@ -304,31 +351,57 @@ export default function Atlas({
           </select>
         )}
         {three && (
-          <div className="organ-readout" aria-live="polite">
-            <div className="row">
-              <strong>{data.name}</strong>
-              <span>{data.system}</span>
-            </div>
-            <small>{data.parts}</small>
-            <div className="row">
-              <span className="model-note">Illustrative model</span>
-              {sources && (
-                <button className="link" onClick={() => sources(organ)}>
-                  <BookOpen />
-                  {data.sources.length}{" "}
-                  {data.sources.length === 1 ? "source" : "sources"}
-                </button>
-              )}
-            </div>
-          </div>
-        )}
-        {three && (
           <span className="hint">
-            <Rotate3D />
-            Drag to rotate · Pinch to zoom · Click an organ
+            <Rotate3D /> Drag to rotate
           </span>
         )}
       </div>
+      {three && (
+        <div className="organ-readout" aria-live="polite">
+          <div className="model-description">
+            <strong>{data.name}</strong>
+            <span className="model-note">Illustrative model</span>
+            <small>
+              {inspectLungs
+                ? {
+                    Airways: "Trachea and bronchial tree",
+                    Arteries: "Pulmonary arteries",
+                    Lobes: "Three right lobes and two left lobes",
+                  }[layer]
+                : data.parts}
+            </small>
+          </div>
+          {inspectLungs && (
+            <div className="lung-layers" role="group" aria-label="Lung detail">
+              {(["Lobes", "Airways", "Arteries"] as const).map((choice) => (
+                <button
+                  key={choice}
+                  aria-pressed={layer === choice}
+                  onClick={() => setLayer(choice)}
+                >
+                  {choice}
+                </button>
+              ))}
+            </div>
+          )}
+          {sources && (
+            <button
+              className="link"
+              aria-label={
+                data.sources.length +
+                (data.sources.length === 1 ? " source" : " sources")
+              }
+              onClick={() => sources(organ)}
+            >
+              <BookOpen />
+              <span>
+                {data.sources.length}{" "}
+                {data.sources.length === 1 ? "source" : "sources"}
+              </span>
+            </button>
+          )}
+        </div>
+      )}
       {full && (
         <div className="atlas-foot">
           <b>{data.name}</b> {data.summary}

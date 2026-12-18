@@ -41,7 +41,7 @@ export const organs = {
     name: "Brain",
     system: "Nervous system",
     image: "50% 0%",
-    parts: "Cerebral hemispheres with surface gyri",
+    parts: "Cerebrum, cerebellum and brainstem",
     summary:
       "Some people with Long COVID report brain fog, headaches or difficulty concentrating. These symptoms can change over time.",
     detail:
@@ -52,7 +52,7 @@ export const organs = {
     name: "Nasal cavity",
     system: "Upper respiratory tract",
     image: "50% 100%",
-    parts: "Nasal cavity above the upper airway",
+    parts: "Nasal bones, cartilage and septum",
     summary:
       "Nasal congestion, a runny nose and changes in smell have been reported with COVID-19. Symptoms vary between individuals.",
     detail:
@@ -63,7 +63,7 @@ export const organs = {
     name: "Liver",
     system: "Hepatobiliary system",
     image: "100% 0%",
-    parts: "Liver lobe under the right rib cage",
+    parts: "Left and right lobes of the liver",
     summary:
       "A study of 1,827 hospitalized patients with COVID-19 found that abnormal liver test results were common at admission.",
     detail:
