@@ -59,6 +59,30 @@ export function curves(day: number, { peak, delay }: Settings) {
     0.78 * pulse(Math.max(0, day - delay), peak + 3, 2.5),
   ];
 }
+// Share one rounding rule between the chart, accessible labels and reports.
+export function signalPercent(value: number) {
+  return (value * 100).toFixed(1) + "%";
+}
+
+export function timingSummary({ peak, delay }: Settings) {
+  return (
+    "Peak day " +
+    peak +
+    "   /   Response delay " +
+    delay +
+    (delay === 1 ? " day" : " days")
+  );
+}
+
+export function fileSummary(check: Check) {
+  return [
+    check.example ? "Synthetic sample" : "Local input",
+    check.records + (check.records === 1 ? " record" : " records"),
+    check.total + (check.total === 1 ? " character" : " characters"),
+    "Length range " + check.shortest + " to " + check.longest,
+  ].join("   /   ");
+}
+
 export type Snapshot = {
   created: string;
   organ: Organ;

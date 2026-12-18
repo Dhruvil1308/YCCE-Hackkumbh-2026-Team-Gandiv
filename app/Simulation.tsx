@@ -12,6 +12,7 @@ import {
 import { useState, useEffect, useId, type CSSProperties } from "react";
 import {
   comparisonCsv,
+  signalPercent,
   curves,
   defaults,
   days,
@@ -146,7 +147,7 @@ function Plot({
           {value.map((v, i) => (
             <div key={i}>
               <span className="key" style={{ background: colors[i] }} />
-              {i ? "Response" : "Infection"} {(v * 100).toFixed(1)}%
+              {i ? "Response" : "Infection"} {signalPercent(v)}
             </div>
           ))}
         </div>
@@ -163,7 +164,7 @@ type Props = {
 };
 function dayDescription(day: number, settings: Settings) {
   const [signal, response] = curves(day, settings);
-  return `Day ${day}, infection signal ${Math.round(signal * 100)}%, immune response ${Math.round(response * 100)}%`;
+  return `Day ${day}, infection signal ${signalPercent(signal)}, immune response ${signalPercent(response)}`;
 }
 function Timing({ settings, update }: Pick<Props, "settings" | "update">) {
   return (
@@ -173,7 +174,9 @@ function Timing({ settings, update }: Pick<Props, "settings" | "update">) {
         <label className="setting" key={k}>
           <span className="row">
             {i ? "Response delay" : "Infection signal peak"}{" "}
-            <strong>{settings[k]} days</strong>
+            <strong>
+              {settings[k]} {settings[k] === 1 ? "day" : "days"}
+            </strong>
           </span>
           <input
             type="range"
@@ -364,11 +367,11 @@ export default function Simulation({
       <div className="legend">
         <span>
           <i className="key" />
-          Infection signal <strong>{(signal * 100).toFixed(1)}%</strong>
+          Infection signal <strong>{signalPercent(signal)}</strong>
         </span>
         <span>
           <i className="key" />
-          Immune response <strong>{(response * 100).toFixed(1)}%</strong>
+          Immune response <strong>{signalPercent(response)}</strong>
         </span>
         <button
           title="Compare timelines"

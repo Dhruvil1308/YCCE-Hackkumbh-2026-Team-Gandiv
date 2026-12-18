@@ -1,5 +1,12 @@
 import { organs } from "./evidence";
-import { curves, days, type Snapshot } from "./workspace";
+import {
+  curves,
+  days,
+  fileSummary,
+  signalPercent,
+  timingSummary,
+  type Snapshot,
+} from "./workspace";
 const scope =
   "Historical COVID-19 observations and illustrative signals only. No diagnosis, variant identification or risk prediction.";
 function observations(s: Snapshot) {
@@ -10,6 +17,7 @@ function observations(s: Snapshot) {
 }
 export function jsonReport(s: Snapshot) {
   const { name, system, summary, detail, sources } = organs[s.organ];
+  const [infection, response] = curves(s.day, s.settings);
   const data = {
     scope,
     created: s.created,
@@ -19,6 +27,14 @@ export function jsonReport(s: Snapshot) {
     illustration: {
       settings: s.settings,
       selectedDay: s.day,
+      selectedPercentages: {
+        infection: signalPercent(infection),
+        response: signalPercent(response),
+      },
+      units: {
+        settings: "days",
+        relativeSignals: "0 to 1, illustrative",
+      },
       relativeSignals: observations(s),
     },
   };
@@ -83,11 +99,7 @@ export async function createPdf(s: Snapshot) {
   rule(366);
   text("Illustrative response", 46, 394, 14, ink, true);
   text(
-    "Signal peak at day " +
-      s.settings.peak +
-      "   /   Response delay of " +
-      s.settings.delay +
-      " days   /   Relative scale from 0 to 100%",
+    timingSummary(s.settings) + "   /   Relative scale from 0 to 100%",
     46,
     416,
     10,
@@ -96,6 +108,12 @@ export async function createPdf(s: Snapshot) {
   const obs = observations(s);
   const x = (day: number) => 46 + (day * 503) / days;
   rule(562);
+  for (let day = 0; day <= days; day += 7) {
+    doc.setFont("helvetica", "normal").setTextColor(soft).setFontSize(9);
+    doc.text("Day " + day, x(day), 576, {
+      align: day === 0 ? "left" : day === days ? "right" : "center",
+    });
+  }
   doc.setDrawColor("#aaa9c3").line(x(s.day), 439, x(s.day), 562);
   (["infection", "response"] as const).forEach((k, i) => {
     const color = i ? teal : violet;
@@ -110,41 +128,25 @@ export async function createPdf(s: Snapshot) {
     text(
       (i ? "Immune response" : "Infection signal") +
         "   " +
-        Math.round(obs[s.day][k] * 100) +
-        "%",
+        signalPercent(obs[s.day][k]),
       146 + 179 * i,
-      589,
+      600,
       11,
       color,
       true,
     );
   });
-  text("Day " + s.day, 46, 589, 11, ink, true);
+  text("Day " + s.day, 46, 600, 11, ink, true);
   text(
     "Illustrative curves are independent of the selected organ and any uploaded file.",
     46,
-    613,
+    619,
     10,
     soft,
   );
   rule(634);
   text("FASTA format check", 46, 662, 14, ink, true);
-  const c = s.check;
-  text(
-    c
-      ? (c.example ? "Synthetic sample" : "Local input") +
-          "   /   " +
-          c.records +
-          " records   /   " +
-          c.total +
-          " characters   /   Length range " +
-          c.shortest +
-          " to " +
-          c.longest
-      : "No file checked.",
-    46,
-    688,
-  );
+  text(s.check ? fileSummary(s.check) : "No file checked.", 46, 688, 10);
   text(
     "The check covers file structure only. No identifiers or sequence text are included.",
     46,

@@ -664,3 +664,65 @@ test("a failed source check exports a review report without stale totals", async
   expect(pdf).toContain("Review needed");
   expect(pdf).not.toContain("45,013,172");
 });
+
+test("workspace preview and both exports match the day, settings and file summary", async ({
+  page,
+}) => {
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await click("Upload FASTA");
+  await page.locator("textarea").fill(">local-only\nXYZZYX");
+  await click("Check format");
+  await click("Done");
+  await click("Simulation settings");
+  const modal = page.getByRole("dialog");
+  await modal.getByLabel("Infection signal peak").press("End");
+  await modal.getByLabel("Response delay").press("Home");
+  await modal.getByLabel("Response delay").press("ArrowRight");
+  await click("Done");
+  const readings = await page.locator(".legend strong").allTextContents();
+  const day = page.getByLabel("Simulation day");
+  for (const value of readings)
+    await expect(day).toHaveAttribute(
+      "aria-valuetext",
+      new RegExp(value.replace(".", "\\.")),
+    );
+  await click("Export report");
+  await expect(modal.locator(".readings b")).toHaveText(readings);
+  const labels = [
+    "Peak day 12",
+    "Response delay 1 day",
+    "Local input",
+    "1 record",
+    "6 characters",
+    "Length range 6 to 6",
+  ];
+  for (const label of labels) await expect(modal).toContainText(label);
+  await page.setViewportSize({ width: 320, height: 750 });
+  expect(
+    await modal.evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBeTruthy();
+  const file = page.waitForEvent("download");
+  await click("Download PDF");
+  const pdf = await readFile(await (await file).path(), "latin1");
+  for (const label of [...labels, ...readings]) expect(pdf).toContain(label);
+  expect(pdf).not.toMatch(/local-only|XYZZYX|1 records|1 days/);
+  await page.locator("nav").getByText("Reports").click();
+  await click("Download");
+  await modal.getByText("JSON data").click();
+  const event = page.waitForEvent("download");
+  await click("Download JSON");
+  const report = JSON.parse(await readFile(await (await event).path(), "utf8"));
+  expect(report.illustration).toMatchObject({
+    selectedDay: 7,
+    settings: { peak: 12, delay: 1 },
+    selectedPercentages: { infection: readings[0], response: readings[1] },
+  });
+  expect(report.fastaFormatCheck).toEqual({
+    records: 1,
+    total: 6,
+    shortest: 6,
+    longest: 6,
+    example: false,
+  });
+});

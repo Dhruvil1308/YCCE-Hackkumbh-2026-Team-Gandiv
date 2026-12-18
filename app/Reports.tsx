@@ -8,15 +8,29 @@ import {
   FileText,
   FolderOpen,
   Trash2,
+  SlidersHorizontal,
 } from "lucide-react";
 import { organs } from "../lib/evidence";
-import { curves, days, type Snapshot } from "../lib/workspace";
+import {
+  curves,
+  days,
+  fileSummary,
+  signalPercent,
+  timingSummary,
+  type Snapshot,
+} from "../lib/workspace";
 import { pdfReport, jsonReport } from "../lib/report";
 import { Icon } from "./common";
 
 export type Report = { data: Snapshot; format: "PDF" | "JSON" };
 
-function Preview({ data }: { data: Snapshot }) {
+function Preview({
+  data,
+  expanded = false,
+}: {
+  data: Snapshot;
+  expanded?: boolean;
+}) {
   const { day, settings, check } = data;
   const selected = curves(day, settings);
   const values = Array.from({ length: days * 3 + 1 }, (_, index) =>
@@ -61,21 +75,29 @@ function Preview({ data }: { data: Snapshot }) {
         </strong>
         <div className="readings">
           <span>
-            Infection <b>{(selected[0] * 100).toFixed(1)}%</b>
+            Infection <b>{signalPercent(selected[0])}</b>
           </span>
           <span>
-            Response <b>{(selected[1] * 100).toFixed(1)}%</b>
+            Response <b>{signalPercent(selected[1])}</b>
           </span>
         </div>
       </div>
+      {expanded && (
+        <small className="report-check">
+          <SlidersHorizontal />
+          {timingSummary(settings)}
+        </small>
+      )}
       <small className="report-check">
         <Dna />
-        {check
-          ? (check.example ? "Sample" : "FASTA") +
-            " · " +
-            check.records +
-            (check.records === 1 ? " record checked" : " records checked")
-          : "No FASTA check attached"}
+        {!check
+          ? "No FASTA check attached"
+          : expanded
+            ? fileSummary(check)
+            : (check.example ? "Sample" : "FASTA") +
+              " · " +
+              check.records +
+              (check.records === 1 ? " record checked" : " records checked")}
       </small>
     </div>
   );
@@ -113,7 +135,7 @@ export function Export({
           <p>Historical evidence with linked sources</p>
         </div>
       </div>
-      <Preview data={data} />
+      <Preview data={data} expanded />
       <div className="formats" role="group" aria-label="File format">
         {(["PDF", "JSON"] as const).map((type) => (
           <button
