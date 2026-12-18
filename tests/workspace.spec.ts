@@ -1,7 +1,19 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page, baseURL }) => {
+  if (process.env.LOCAL_ONLY) {
+    const allowed = new URL(baseURL!).origin;
+    await page.route("**/*", (route) => {
+      const url = new URL(route.request().url());
+      if (url.origin === allowed || ["blob:", "data:"].includes(url.protocol))
+        return route.continue();
+      return route.abort("internetdisconnected");
+    });
+    page.on("console", (msg) => {
+      if (msg.type() === "error") throw Error(msg.text());
+    });
+  }
   page.on("pageerror", (error) => {
     throw error;
   });

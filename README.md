@@ -17,6 +17,14 @@ npm run demo
 
 Open [the workspace](http://127.0.0.1:3001). After the first build, restart with `npm start -- -H 127.0.0.1 -p 3001`. For development, run `npm run dev` and follow the printed URL. All images, fonts and application logic are local. External references require internet access.
 
+## Portable stage demo
+
+Run `npm run portable` after installation to create `release/PathoShield-demo.zip`. Copy the ZIP to the stage laptop, extract it, and run `node start.mjs` inside the extracted folder. Open http://127.0.0.1:3001. If that port is busy, use `node start.mjs 3200` and open http://127.0.0.1:3200. Stop the server with Ctrl+C.
+
+The portable version needs Node.js 24 and a modern browser. It checks each packaged site file at startup. No npm installation or external connection is needed on the stage laptop. Source links require internet. The generated ZIP is excluded from Git and should be rebuilt after changes.
+
+To check the archive on a development machine with Playwright Chromium installed, run `npm run test:portable`. This extracts a fresh copy, starts the loopback server on a free port and runs the browser suite with external requests blocked. With installed Google Chrome on Linux, use `CHROME_CHANNEL=chrome npm run test:portable`.
+
 ## Try the workspace
 
 1. Choose **3D** in Organ explorer. Drag to turn and tilt, pinch or use the zoom buttons, then click an organ. Choose **Isolate organ** for a close-up. Reset returns to the whole body. The selector also works with a keyboard. Use Atlas on devices without WebGL.
