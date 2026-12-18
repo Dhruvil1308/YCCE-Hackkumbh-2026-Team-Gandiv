@@ -11,6 +11,7 @@
     "inspect": "node scripts/inspect.mjs",
     "analyse": "node scripts/analyse.mjs",
     "conserved": "node scripts/conserved-check.mjs",
+    "measure": "node scripts/measure-runtime.mjs",
     "e2e": "playwright test",
     "format": "prettier --write app lib tests scripts playwright.config.ts",
     "demo": "npm run build && npm run start -- -H 127.0.0.1 -p 3001",

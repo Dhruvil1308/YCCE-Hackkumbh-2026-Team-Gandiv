@@ -2,7 +2,12 @@
 
 Team Gandiv · HackKumbh 2026 · MED-02
 
-Explore [influenza](https://www.cdc.gov/flu/about/index.html) with CDC summaries, a local FASTA format check and interactive anatomy. This educational prototype does not predict pathogen behavior or meet the MED-02 scoring gate. See [the evaluation report](EVAL_REPORT.md).
+Two parts live in one app.
+
+- **Predictive workspace** at `/predict`. Upload a mutant FASTA and it detects the pathogen, ranks every substitution for escape (SARS-CoV-2 spike) or emergence (influenza A H3N2 hemagglutinin), and for SARS-CoV-2 also maps the mutations onto organ receptor profiles, integrates coupled within-host kinetics, and ranks conserved low-escape targets.
+- **Educational workspace** at `/`. [Influenza](https://www.cdc.gov/flu/about/index.html) CDC summaries, a local FASTA format check and interactive anatomy. Its curves are illustrative and are not predictions.
+
+What is measured, what beats a random baseline, and what does not, are in [the evaluation report](EVAL_REPORT.md). Read it before quoting any number: on influenza the trained models do not beat a simple recent-frequency rule.
 
 ![PathoShield workspace with highlighted lungs and illustrative response curves](docs/workspace.png)
 
@@ -16,6 +21,37 @@ npm run demo
 ```
 
 Open [the workspace](http://127.0.0.1:3001). After the first build, restart with `npm start -- -H 127.0.0.1 -p 3001`. For development, run `npm run dev` and follow the printed URL. All images, fonts and application logic are local. External references require internet access.
+
+## Predictive workspace
+
+Open <http://127.0.0.1:3001/predict> after `npm run demo`. The page has a SARS-CoV-2 worked example and an influenza retrospective replay, and refuses a file that is not a supported pathogen.
+
+To score a file with no server, browser or network, which is the fallback if the UI fails:
+
+```bash
+npm run analyse -- path/to/input.fasta          # readable table
+npm run analyse -- path/to/input.fasta --json   # machine-readable
+```
+
+The trained models, ESM2 outputs, structures and reference tables are committed under `cache/`, so the app runs without Python. To regenerate them, install `torch fair-esm biopython numpy scipy scikit-learn` and run:
+
+```bash
+# SARS-CoV-2 spike: pre-Omicron temporal holdout
+py pipeline/fetch_data.py && py pipeline/build_features.py
+py pipeline/esm_scan.py --mode wt
+py pipeline/fit_and_eval.py && py pipeline/export_runtime.py
+
+# Influenza A H3N2 HA: chronological 70/30 split of dataset/FASTA.fa
+py pipeline/flu_split.py && py pipeline/flu_build.py
+py pipeline/esm_scan.py --mode wt --fasta cache/flu/reference.fasta --out cache/flu
+py pipeline/flu_eval.py && py pipeline/flu_export.py && py pipeline/flu_report.py
+
+# measurements and the report
+npm run build && npm run measure && npm run conserved
+py pipeline/eval_report.py
+```
+
+`py pipeline/fetch_data.py` needs internet; nothing else does. Training and test data are in [`dataset/`](dataset/README.md), and the full influenza statistics are in [`docs/flu-statistics.md`](docs/flu-statistics.md).
 
 ## Optional plain-language history
 
@@ -118,7 +154,7 @@ npx playwright install chromium
 npm run e2e
 ```
 
-Alternatively, run `CHROME_CHANNEL=chrome npm run e2e` with installed Google Chrome on Linux. Browser tests use port 3127. To run the format check alone, use `npm run inspect -- path/to/input.fasta`.
+Alternatively, run `CHROME_CHANNEL=chrome npm run e2e` with installed Google Chrome on Linux. Browser tests use port 3127. To run the format check alone, use `npm run inspect -- path/to/input.fasta`. Predictive tests are `tests/engine.test.mjs`, `kinetics.test.mjs`, `conserved.test.mjs`, `flu-engine.test.mjs`, `flu-split.test.mjs`, `cli.test.mjs` and `predict.spec.ts`.
 
 ## Project
 
