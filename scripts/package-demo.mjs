@@ -20,6 +20,7 @@ try {
   for (const path of [
     "app",
     "lib",
+    "dataset/india-weekly.csv",
     "tsconfig.json",
     "package.json",
     "public/atlas.png",
@@ -60,6 +61,7 @@ try {
     "icon.svg",
     "atlas.png",
     "atlas-dark.png",
+    "india-weekly.csv",
     "organ-icons.png",
   ]) {
     if (!manifest[required]) throw Error("Missing asset " + required);

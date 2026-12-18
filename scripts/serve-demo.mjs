@@ -8,6 +8,7 @@ import { extname } from "node:path";
 const contentTypes = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
+  ".csv": "text/csv; charset=utf-8",
   ".txt": "text/plain; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
   ".json": "application/json",
@@ -36,6 +37,7 @@ try {
     "icon.svg",
     "atlas.png",
     "atlas-dark.png",
+    "india-weekly.csv",
     "organ-icons.png",
   ]) {
     if (!manifest?.[required]) throw Error("Missing entry for " + required);

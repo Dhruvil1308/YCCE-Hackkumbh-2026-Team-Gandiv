@@ -11,11 +11,13 @@ import {
 import { organs, organKeys, type Organ, timeline } from "../lib/evidence";
 import { Icon } from "./common";
 import EvidenceComparison from "./EvidenceComparison";
+import WeeklyData from "./WeeklyData";
 
 const panels = {
   evidence: "Organ evidence",
   timeline: "Variant timeline",
   compare: "Compare",
+  dataset: "Dataset",
 };
 export type Panel = keyof typeof panels;
 export type Pair = [Organ, Organ];
@@ -77,7 +79,7 @@ export default function Library({
             </button>
           ))}
         </div>
-        {!comparing && (
+        {!comparing && panel !== "dataset" && (
           <label className="finder">
             <Search />
             <input
@@ -98,7 +100,9 @@ export default function Library({
           {count} {count === 1 ? "result" : "results"}
         </p>
       )}
-      {comparing ? (
+      {panel === "dataset" ? (
+        <WeeklyData />
+      ) : comparing ? (
         <div className="card">
           <EvidenceComparison pair={pair} setPair={setPair} />
         </div>

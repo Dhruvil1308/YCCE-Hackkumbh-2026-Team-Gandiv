@@ -31,6 +31,8 @@ Open **Demo check** in the top bar (the monitor icon on small screens). It decod
 
 ## Try the workspace
 
+Open **Evidence library → Dataset** for [209 weekly WHO reports from India](dataset/README.md). Filter by reporting year, switch between cases and deaths, inspect the table or download the complete local CSV.
+
 The workspace starts in dark mode. The sun or moon in the header switches themes. Only this preference is saved in browser storage. Tap a label or the illustration to focus an organ in Atlas. Zoom stays centered on the selection, and the menu lets you change organs while zoomed in. The chart legend shows both illustrative values at the selected day.
 
 1. Choose **3D** in Organ explorer. Drag to turn and tilt, pinch or use the zoom buttons, then click an organ. Choose **Isolate organ** for a close-up. Reset returns to the whole body. The selector also works with a keyboard. Use Atlas on devices without WebGL.

@@ -342,7 +342,9 @@ export default function Home() {
           <Library
             panel={route}
             show={navigate}
-            term={route === "compare" ? "" : queries[route]}
+            term={
+              route === "compare" || route === "dataset" ? "" : queries[route]
+            }
             search={(term) =>
               setQueries((previous) => ({ ...previous, [route]: term }))
             }

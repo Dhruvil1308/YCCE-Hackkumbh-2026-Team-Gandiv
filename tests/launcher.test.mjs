@@ -24,6 +24,7 @@ function demo(t) {
     "icon.svg",
     "atlas.png",
     "atlas-dark.png",
+    "india-weekly.csv",
     "organ-icons.png",
   ]) {
     writeFileSync(join(cwd, "site", name), name);
@@ -40,7 +41,7 @@ test("launcher checks assets and reports corrupt files without opening a port", 
       encoding: "utf8",
       timeout: 4000,
     });
-  assert.match(run("--check").stdout, /5 site files verified/);
+  assert.match(run("--check").stdout, /6 site files verified/);
   assert.match(run("65536").stderr, /Usage/);
   writeFileSync(join(cwd, "site", "atlas.png"), "changed");
   const result = run("--check");

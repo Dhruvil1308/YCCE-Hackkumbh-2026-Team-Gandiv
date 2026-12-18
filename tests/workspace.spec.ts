@@ -434,3 +434,32 @@ test("preview freezes the day and reports can be reopened, removed and recovered
   await page.reload();
   await expect(page.getByText("No reports yet")).toBeVisible();
 });
+
+test("local WHO dataset filters reports and downloads the original extract", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: "Evidence library" }).click();
+  await page.getByRole("button", { name: "Dataset", exact: true }).click();
+  const stats = page.locator(".weekly-stats strong");
+  await expect(stats).toHaveText(["209", "45,013,172", "533,361"]);
+  await page.getByLabel("Reporting year").selectOption("2021");
+  await expect(stats).toHaveText(["52", "24,598,952", "332,060"]);
+  await expect(page.locator(".weekly figcaption")).toContainText("2,738,957");
+  await page.getByRole("button", { name: "Deaths", exact: true }).click();
+  await expect(page.locator(".weekly figcaption")).toContainText(
+    "reported deaths",
+  );
+  await page.locator(".weekly summary").click();
+  await expect(page.locator(".weekly tbody tr")).toHaveCount(52);
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+  }
+  const download = page.waitForEvent("download");
+  await page.getByText("Download full CSV").click();
+  expect(await readFile(await (await download).path())).toEqual(
+    await readFile("dataset/india-weekly.csv"),
+  );
+});

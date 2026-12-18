@@ -8,7 +8,7 @@ Team Gandiv · Dhruvil Prajapati (lead), Ansh Oza and Mihir Bhavsar<br>
 
 ## 2. Data and split hygiene
 
-The prototype bundles historical observations and WHO classification dates in `lib/evidence.ts` (v0.1.0, 3,738 bytes). Each entry links to its source. Tests use synthetic text only. No judge inputs were used in development here. There is no training, calibration, temporal split, blind evaluation or stochastic scoring. Browser checks retain aggregate lengths only.
+The prototype bundles historical observations and WHO classification dates in `lib/evidence.ts` (v0.1.0, 3,738 bytes). Each entry links to its source. The offline dashboard uses `dataset/india-weekly.csv` (WHO, India, 2020–2023, 209 weekly rows, 10,652 bytes) for display only. FASTA tests use synthetic text. No judge inputs were used in development here. There is no training, calibration, temporal split, blind evaluation or stochastic scoring. Browser checks retain aggregate lengths only.
 
 ## 3. Mandatory comparisons
 
@@ -27,7 +27,7 @@ No predictive model or target identification is present, so no ablation gain can
 
 ## 5. Hardware and runtime
 
-Ryzen 5 7520U, 14.4 GiB RAM, Node 24.23.0. One cold CLI format check on the built-in two-record sample took 0.08 s including startup, with peak RSS 66,696 KiB. No GPU was needed. All twelve browser tests passed on the extracted portable demo with external browser requests blocked. Physical airplane mode was not tested. Citation links require connectivity.
+Ryzen 5 7520U, 14.4 GiB RAM, Node 24.23.0. One cold CLI format check on the built-in two-record sample took 0.08 s including startup, with peak RSS 66,696 KiB. No GPU was needed. All thirteen browser tests passed on the extracted portable demo with external browser requests blocked. Physical airplane mode was not tested. Citation links require connectivity.
 
 ## 6. Reproduce the format check
 
