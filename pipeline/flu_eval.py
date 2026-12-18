@@ -433,6 +433,42 @@ def choose_flag_rate(sets: list[dict], oof: list[np.ndarray], key: str) -> tuple
     return best["flag_rate"], table
 
 
+def make_inner_sets(ctx: "Context", arr_tr: np.ndarray, tr_dates: list[date],
+                    boundary: date, verbose: bool = True) -> list[dict]:
+    """Rolling-origin training examples built from the TRAINING split only.
+
+    Shared by the evaluation and by pipeline/flu_export.py, so the model that is
+    exported for the live app is fitted on exactly the examples that were
+    evaluated.
+    """
+    # ---- inner training sets: rolling origins inside the TRAIN split only --
+    d_tr = np.array(tr_dates)
+    sets: list[dict] = []
+    for o in inner_origins(boundary):
+        end = add_months(o, HORIZON_MONTHS)
+        before = np.flatnonzero(d_tr < o)
+        window = np.flatnonzero((d_tr >= o) & (d_tr < end))
+        if len(window) < MIN_WINDOW_STRAINS:
+            continue
+        feat = build_features(ctx, arr_tr[before], [tr_dates[k] for k in before], o)
+        f_win = label_window(feat, arr_tr[window])
+        s = {"origin": str(o), "window_end": str(end), "X": feat["X"],
+             "f_all": feat["f_all"], "f_win": f_win,
+             "y_est": (f_win >= COMMON).astype(int),
+             "y_emg": ((feat["f_all"] < RARE) & (f_win >= COMMON)).astype(int),
+             "rare": feat["f_all"] < RARE,
+             "n_before": len(before), "n_window": len(window)}
+        s["mask"] = np.ones(len(f_win), dtype=bool)
+        sets.append(s)
+        if verbose:
+            print(f"  origin {o}: {len(before):,} strains before, {len(window):,} in "
+                  f"window to {end}; emergence positives {int(s['y_emg'].sum())}, "
+                  f"establishment positives {int(s['y_est'].sum())}")
+    assert sets, "no inner origins"
+    assert all(s["window_end"] <= str(boundary) for s in sets), "label window crosses boundary"
+    return sets
+
+
 # -------------------------------------------------------------------- main ----
 def main() -> int:
     ap = argparse.ArgumentParser()
@@ -454,29 +490,7 @@ def main() -> int:
           f"test {len(te_seqs):,} strains {min(te_dates)}..{max(te_dates)}")
 
     # ---- inner training sets: rolling origins inside the TRAIN split only --
-    d_tr = np.array(tr_dates)
-    sets: list[dict] = []
-    for o in inner_origins(boundary):
-        end = add_months(o, HORIZON_MONTHS)
-        before = np.flatnonzero(d_tr < o)
-        window = np.flatnonzero((d_tr >= o) & (d_tr < end))
-        if len(window) < MIN_WINDOW_STRAINS:
-            continue
-        feat = build_features(ctx, arr_tr[before], [tr_dates[k] for k in before], o)
-        f_win = label_window(feat, arr_tr[window])
-        s = {"origin": str(o), "window_end": str(end), "X": feat["X"],
-             "f_all": feat["f_all"], "f_win": f_win,
-             "y_est": (f_win >= COMMON).astype(int),
-             "y_emg": ((feat["f_all"] < RARE) & (f_win >= COMMON)).astype(int),
-             "rare": feat["f_all"] < RARE,
-             "n_before": len(before), "n_window": len(window)}
-        s["mask"] = np.ones(len(f_win), dtype=bool)
-        sets.append(s)
-        print(f"  origin {o}: {len(before):,} strains before, {len(window):,} in "
-              f"window to {end}; emergence positives {int(s['y_emg'].sum())}, "
-              f"establishment positives {int(s['y_est'].sum())}")
-    assert sets, "no inner origins"
-    assert all(s["window_end"] <= str(boundary) for s in sets), "label window crosses boundary"
+    sets = make_inner_sets(ctx, arr_tr, tr_dates, boundary)
 
     # ---- the real evaluation set: features from ALL train, labels from test --
     feat = build_features(ctx, arr_tr, tr_dates, boundary)

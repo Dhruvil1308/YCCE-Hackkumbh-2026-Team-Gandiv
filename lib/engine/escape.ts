@@ -129,7 +129,7 @@ export function featuresFor(
   ];
 }
 
-function percentileOf(quantiles: number[], value: number): number {
+export function percentileOf(quantiles: number[], value: number): number {
   // quantiles[k] is the k-th percentile of the reference distribution.
   let lo = 0;
   let hi = quantiles.length - 1;

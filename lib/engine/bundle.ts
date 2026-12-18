@@ -6,6 +6,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Bundle } from "./escape.ts";
+import type { FluBundle } from "./flu.ts";
 
 let cached: Bundle | null = null;
 let cachedError: string | null = null;
@@ -61,4 +62,53 @@ export function loadBundle(): Bundle {
 export function resetBundle(): void {
   cached = null;
   cachedError = null;
+}
+
+let fluCached: FluBundle | null = null;
+let fluError: string | null = null;
+
+/**
+ * Read flu.json and flu_tables.bin. Same contract as loadBundle: a failure
+ * message a person can act on, because the usual cause is an unrun pipeline.
+ */
+export function loadFluBundle(): FluBundle {
+  if (fluCached) return fluCached;
+  if (fluError) throw new Error(fluError);
+
+  const dir = bundleDir();
+  let raw: string;
+  try {
+    raw = readFileSync(join(dir, "flu.json"), "utf8");
+  } catch {
+    fluError =
+      "Influenza model missing. Run: py pipeline/flu_split.py && py pipeline/flu_build.py && " +
+      "py pipeline/esm_scan.py --mode wt --fasta cache/flu/reference.fasta --out cache/flu && " +
+      "py pipeline/flu_eval.py && py pipeline/flu_export.py";
+    throw new Error(fluError);
+  }
+  const parsed = JSON.parse(raw) as Omit<FluBundle, "lp" | "freq" | "recent" | "entropy" | "rsa">;
+  const { rows, cols } = parsed.tables;
+  const block = rows * cols;
+  const expected = (3 * block + 2 * rows) * 8;
+  const buf = readFileSync(join(dir, "flu_tables.bin"));
+  if (buf.byteLength !== expected) {
+    fluError =
+      `flu_tables.bin is ${buf.byteLength} bytes but flu.json declares ${expected}. ` +
+      "Re-run py pipeline/flu_export.py.";
+    throw new Error(fluError);
+  }
+  const all = new Float64Array(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+  if (parsed.reference.sequence.length !== parsed.reference.length) {
+    fluError = "Influenza bundle reference length disagrees with its own sequence.";
+    throw new Error(fluError);
+  }
+  fluCached = {
+    ...parsed,
+    lp: all.subarray(0, block),
+    freq: all.subarray(block, 2 * block),
+    recent: all.subarray(2 * block, 3 * block),
+    entropy: all.subarray(3 * block, 3 * block + rows),
+    rsa: all.subarray(3 * block + rows, 3 * block + 2 * rows),
+  } as FluBundle;
+  return fluCached;
 }
