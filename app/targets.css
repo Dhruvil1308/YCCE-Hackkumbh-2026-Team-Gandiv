@@ -1,0 +1,75 @@
+/* Conserved vulnerability page (app/Targets.tsx). Builds on predict.css. */
+
+.tg-ruler {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.tg-bands {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.tg-scroll {
+  overflow-x: auto;
+}
+.tg-table td,
+.tg-table th {
+  white-space: nowrap;
+}
+.tg-table td:nth-child(3) {
+  white-space: normal;
+  min-width: 120px;
+}
+.tg-table tr.tg-hit td {
+  background: rgba(251, 113, 133, 0.12);
+}
+.tg-mini {
+  display: inline-block;
+  width: 70px;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--line);
+  overflow: hidden;
+  vertical-align: middle;
+}
+.tg-mini i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #6d4af0, #a78bfa);
+}
+.tg-stack {
+  display: grid;
+  gap: var(--gap);
+  align-content: start;
+}
+.tg-method {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.tg-method li {
+  display: grid;
+  gap: 2px;
+  font-size: 0.84rem;
+}
+.tg-method small {
+  color: var(--muted);
+  margin-left: 6px;
+}
+.tg-method span {
+  color: var(--muted);
+  line-height: 1.5;
+}
+.tg-overlap {
+  margin-top: 14px;
+}
+.tg-brief-text {
+  margin: 14px 0 10px;
+  line-height: 1.65;
+  font-size: 0.95rem;
+}

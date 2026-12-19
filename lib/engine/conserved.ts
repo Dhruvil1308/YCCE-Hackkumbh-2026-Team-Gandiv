@@ -40,7 +40,7 @@ export type ConservedSite = {
 
 // Spike domain boundaries, used only to label a result for a human reader.
 // Nothing in the ranking depends on these.
-const REGIONS: { from: number; to: number; name: string }[] = [
+export const REGIONS: { from: number; to: number; name: string }[] = [
   { from: 1, to: 13, name: "signal peptide" },
   { from: 14, to: 305, name: "N-terminal domain" },
   { from: 306, to: 330, name: "NTD-RBD linker" },

@@ -614,7 +614,8 @@ export default function Predict() {
             </h2>
             <p>
               Positions where the virus has no good move, ranked across{" "}
-              {sars.conserved.ranked} ectodomain sites.
+              {sars.conserved.ranked} ectodomain sites.{" "}
+              <a href="/targets">Open the full target analysis →</a>
             </p>
             <div className="pr-split">
               <div className="pr-targets">
